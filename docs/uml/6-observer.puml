@@ -1,0 +1,84 @@
+@startuml 6-observer
+!include style.iuml
+title Observer — reacting to order status changes
+
+interface OrderSubject <<Subject>> {
+  + attach(observer : OrderObserver) : void
+  + detach(observer : OrderObserver) : void
+  + notifyObservers() : void
+}
+
+class Order <<ConcreteSubject>> {
+  - observers : List<OrderObserver>
+  - state : OrderState
+  + attach(observer : OrderObserver) : void
+  + detach(observer : OrderObserver) : void
+  + notifyObservers() : void
+  + setState(newState : OrderState) : void
+}
+
+interface OrderObserver <<Observer>> {
+  + update(order : Order) : void
+}
+
+class CustomerNotifier <<ConcreteObserver>> {
+  + update(order : Order) : void
+  - messageFor(order : Order) : String
+}
+class KitchenDisplay <<ConcreteObserver>> {
+  - queue : List<Order>
+  + update(order : Order) : void
+  + getQueue() : List<Order>
+}
+class DriverDispatcher <<ConcreteObserver>> {
+  - pickups : List<Order>
+  + update(order : Order) : void
+  + getPickups() : List<Order>
+}
+class SalesReport <<ConcreteObserver>> {
+  - deliveredCount : int
+  - cancelledCount : int
+  - revenue : double
+  - revenueByPayment : Map<String, Double>
+  + update(order : Order) : void
+  + getDeliveredCount() : int
+  + getCancelledCount() : int
+  + getRevenue() : double
+  + getRevenueByPayment() : Map<String, Double>
+}
+class LiveFeedObserver <<ConcreteObserver>> {
+  + update(order : Order) : void
+}
+
+class Customer {
+  - inbox : List<Notification>
+  + addNotification(message : String) : void
+  + getUnreadCount() : int
+}
+class OrderManager <<Singleton>> {
+  + placeOrder(order : Order) : Order
+  + addGlobalObserver(observer : OrderObserver) : void
+}
+
+OrderSubject <|.. Order
+Order o--> "0..*" OrderObserver : observers
+OrderObserver <|.. CustomerNotifier
+OrderObserver <|.. KitchenDisplay
+OrderObserver <|.. DriverDispatcher
+OrderObserver <|.. SalesReport
+OrderObserver <|.. LiveFeedObserver
+
+CustomerNotifier ..> Customer : addNotification()
+OrderManager *-- CustomerNotifier
+OrderManager *-- KitchenDisplay
+OrderManager *-- DriverDispatcher
+OrderManager *-- SalesReport
+OrderManager ..> Order : attach(observers)
+
+note right of Order
+  setState(s) {
+    state = s;
+    notifyObservers();  // calls update(this) on each
+  }
+end note
+@enduml

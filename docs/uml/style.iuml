@@ -1,0 +1,24 @@
+' Shared look for every QuickBite diagram
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 12
+skinparam titleFontSize 18
+skinparam roundCorner 4
+skinparam nodesep 30
+skinparam ranksep 45
+skinparam packageStyle rectangle
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #37474F
+  ArrowColor #37474F
+  HeaderBackgroundColor #ECEFF1
+  StereotypeFontColor #546E7A
+}
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #BCAAA4
+}
+hide empty members

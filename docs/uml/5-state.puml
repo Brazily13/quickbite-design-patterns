@@ -1,0 +1,56 @@
+@startuml 5-state
+!include style.iuml
+title State — order lifecycle
+
+class Order <<Context>> {
+  - state : OrderState
+  + next() : void
+  + cancel() : void
+  + setState(newState : OrderState) : void
+  + getState() : OrderState
+  + getStatus() : String
+  + isFinished() : boolean
+}
+
+interface OrderState <<State>> {
+  + next(order : Order) : void
+  + cancel(order : Order) : void
+  + getName() : String
+  + isFinal() : boolean
+}
+
+class PlacedState <<ConcreteState>>
+class PreparingState <<ConcreteState>>
+class ReadyForPickupState <<ConcreteState>>
+class OutForDeliveryState <<ConcreteState>>
+class DeliveredState <<ConcreteState>>
+class CancelledState <<ConcreteState>>
+
+Order o--> "1" OrderState : state
+OrderState <|.. PlacedState
+OrderState <|.. PreparingState
+OrderState <|.. ReadyForPickupState
+OrderState <|.. OutForDeliveryState
+OrderState <|.. DeliveredState
+OrderState <|.. CancelledState
+
+PlacedState ..> PreparingState : next()
+PlacedState ..> CancelledState : cancel()
+PreparingState ..> ReadyForPickupState : next()
+ReadyForPickupState ..> OutForDeliveryState : next()
+OutForDeliveryState ..> DeliveredState : next()
+
+note right of Order
+  next() { state.next(this); }
+  cancel() { state.cancel(this); }
+  The Order never checks its own status:
+  each state object decides what is allowed.
+end note
+
+note bottom of OrderState
+  Every concrete state implements all four operations.
+  Illegal actions throw IllegalStateException,
+  e.g. PreparingState.cancel():
+  "Cannot cancel order: the kitchen is already preparing it."
+end note
+@enduml

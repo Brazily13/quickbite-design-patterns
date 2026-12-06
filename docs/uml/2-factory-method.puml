@@ -1,0 +1,89 @@
+@startuml 2-factory-method
+!include style.iuml
+title Factory Method — creating menu items
+
+interface MenuItem <<Product>> {
+  + getName() : String
+  + getDescription() : String
+  + getPrice() : double
+}
+
+abstract class BaseMenuItem {
+  - name : String
+  - price : double
+  # BaseMenuItem(name : String, price : double)
+  + getName() : String
+  + getDescription() : String
+  + getPrice() : double
+}
+
+abstract class MenuCategoryFactory <<Creator>> {
+  # {abstract} createItem(code : String) : MenuItem
+  + {abstract} getCategoryName() : String
+  + {abstract} getItemCodes() : List<String>
+  + orderItem(code : String) : MenuItem
+  + getMenu() : Map<String, MenuItem>
+}
+
+class MainCourseFactory <<ConcreteCreator>> {
+  # createItem(code : String) : MenuItem
+}
+class SideFactory <<ConcreteCreator>> {
+  # createItem(code : String) : MenuItem
+}
+class DrinkFactory <<ConcreteCreator>> {
+  # createItem(code : String) : MenuItem
+}
+class DessertFactory <<ConcreteCreator>> {
+  # createItem(code : String) : MenuItem
+}
+
+package "Concrete Products  (all 13 extend BaseMenuItem)" <<Rectangle>> {
+  class ClassicBurger
+  class DoubleBurger
+  class MargheritaPizza
+  class PepperoniPizza
+  class ChickenShawarma
+  class Fries
+  class OnionRings
+  class GardenSalad
+  class Soda
+  class OrangeJuice
+  class Water
+  class ChocolateCake
+  class Cheesecake
+}
+
+class CustomerScreen <<Client>>
+
+MenuItem <|.. BaseMenuItem
+
+MenuCategoryFactory <|-- MainCourseFactory
+MenuCategoryFactory <|-- SideFactory
+MenuCategoryFactory <|-- DrinkFactory
+MenuCategoryFactory <|-- DessertFactory
+MenuCategoryFactory ..> MenuItem : returns
+
+MainCourseFactory ..> ClassicBurger : <<create>>
+MainCourseFactory ..> DoubleBurger : <<create>>
+MainCourseFactory ..> MargheritaPizza : <<create>>
+MainCourseFactory ..> PepperoniPizza : <<create>>
+MainCourseFactory ..> ChickenShawarma : <<create>>
+SideFactory ..> Fries : <<create>>
+SideFactory ..> OnionRings : <<create>>
+SideFactory ..> GardenSalad : <<create>>
+DrinkFactory ..> Soda : <<create>>
+DrinkFactory ..> OrangeJuice : <<create>>
+DrinkFactory ..> Water : <<create>>
+DessertFactory ..> ChocolateCake : <<create>>
+DessertFactory ..> Cheesecake : <<create>>
+
+CustomerScreen --> "4" MenuCategoryFactory : categories
+CustomerScreen ..> MenuItem
+
+note right of MenuCategoryFactory
+  orderItem(code) calls the factory method
+  createItem(code), then validates the result.
+  The client never writes "new ClassicBurger()".
+end note
+@enduml

@@ -1,0 +1,89 @@
+@startuml 7-strategy
+!include style.iuml
+title Strategy — payment methods and delivery-fee rules
+
+class CheckoutService <<Context>> {
+  - deliveryFeeStrategy : DeliveryFeeStrategy
+  - paymentStrategy : PaymentStrategy
+  + setDeliveryFeeStrategy(strategy : DeliveryFeeStrategy) : void
+  + setPaymentStrategy(strategy : PaymentStrategy) : void
+  + calculateDeliveryFee(order : Order) : double
+  + calculateTotal(order : Order) : double
+  + checkout(order : Order) : PaymentResult
+}
+
+interface PaymentStrategy <<Strategy>> {
+  + pay(amount : double) : PaymentResult
+  + getMethodName() : String
+}
+class CashOnDelivery <<ConcreteStrategy>> {
+  + pay(amount : double) : PaymentResult
+  + getMethodName() : String
+}
+class CardPayment <<ConcreteStrategy>> {
+  - digits : String
+  + CardPayment(cardNumber : String)
+  + pay(amount : double) : PaymentResult
+  + getMethodName() : String
+}
+class WalletPayment <<ConcreteStrategy>> {
+  - customer : Customer
+  + WalletPayment(customer : Customer)
+  + pay(amount : double) : PaymentResult
+  + getMethodName() : String
+}
+
+interface DeliveryFeeStrategy <<Strategy>> {
+  + calculateFee(order : Order) : double
+  + getDescription() : String
+}
+class FlatFee <<ConcreteStrategy>> {
+  - fee : double
+  + calculateFee(order : Order) : double
+  + getDescription() : String
+}
+class DistanceBasedFee <<ConcreteStrategy>> {
+  - pricePerKm : double
+  - minimumFee : double
+  + calculateFee(order : Order) : double
+  + getDescription() : String
+}
+class FreeAboveThreshold <<ConcreteStrategy>> {
+  - threshold : double
+  - feeBelowThreshold : double
+  + calculateFee(order : Order) : double
+  + getDescription() : String
+}
+
+class PaymentResult {
+  - success : boolean
+  - message : String
+  + {static} success(message : String) : PaymentResult
+  + {static} failure(message : String) : PaymentResult
+  + isSuccess() : boolean
+  + getMessage() : String
+}
+class Customer {
+  - walletBalance : double
+  + deductFromWallet(amount : double) : boolean
+}
+class CustomerScreen <<Client>>
+
+CheckoutService o--> "1" PaymentStrategy
+CheckoutService o--> "1" DeliveryFeeStrategy
+CheckoutService ..> PaymentResult
+PaymentStrategy <|.. CashOnDelivery
+PaymentStrategy <|.. CardPayment
+PaymentStrategy <|.. WalletPayment
+DeliveryFeeStrategy <|.. FlatFee
+DeliveryFeeStrategy <|.. DistanceBasedFee
+DeliveryFeeStrategy <|.. FreeAboveThreshold
+WalletPayment --> "1" Customer
+CustomerScreen ..> CheckoutService : chooses strategies
+
+note top of CheckoutService
+  checkout() never asks "which method is this?".
+  It calls deliveryFeeStrategy.calculateFee(order)
+  and paymentStrategy.pay(total), whatever they are.
+end note
+@enduml

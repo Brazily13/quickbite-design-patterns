@@ -1,0 +1,50 @@
+@startuml 3-singleton
+!include style.iuml
+title Singleton — one shared OrderManager
+
+class OrderManager <<Singleton>> {
+  - {static} instance : OrderManager
+  - orders : List<Order>
+  - nextId : int
+  - customerNotifier : CustomerNotifier
+  - kitchenDisplay : KitchenDisplay
+  - driverDispatcher : DriverDispatcher
+  - salesReport : SalesReport
+  - extraObservers : List<OrderObserver>
+  --
+  - OrderManager()
+  + {static} getInstance() : OrderManager
+  + placeOrder(order : Order) : Order
+  + addGlobalObserver(observer : OrderObserver) : void
+  + findById(id : int) : Order
+  + getAllOrders() : List<Order>
+  + getOrdersFor(customer : Customer) : List<Order>
+  + countActive() : int
+  + getKitchenDisplay() : KitchenDisplay
+  + getDriverDispatcher() : DriverDispatcher
+  + getSalesReport() : SalesReport
+}
+
+class Order
+class CustomerScreen
+class KitchenScreen
+class DriverScreen
+class AdminScreen
+class SeedData
+
+OrderManager --> "1" OrderManager : instance
+OrderManager "1" o-- "0..*" Order : orders
+
+CustomerScreen ..> OrderManager : getInstance()
+KitchenScreen ..> OrderManager : getInstance()
+DriverScreen ..> OrderManager : getInstance()
+AdminScreen ..> OrderManager : getInstance()
+SeedData ..> OrderManager : getInstance()
+
+note left of OrderManager
+  Private constructor + static getInstance():
+  every screen gets the SAME object, so an order
+  placed by a customer is instantly visible to
+  the kitchen, driver and admin.
+end note
+@enduml

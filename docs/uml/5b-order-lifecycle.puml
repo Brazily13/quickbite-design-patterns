@@ -1,0 +1,23 @@
+@startuml 5b-order-lifecycle
+!include style.iuml
+skinparam state {
+  BackgroundColor #FFFFFF
+  BorderColor #37474F
+  ArrowColor #37474F
+}
+hide empty description
+title Order lifecycle (UML state machine)
+
+[*] --> PLACED : customer pays
+PLACED --> PREPARING : next()\n[kitchen]
+PLACED --> CANCELLED : cancel()\n[customer or kitchen]
+PREPARING --> READY_FOR_PICKUP : next()\n[kitchen]
+READY_FOR_PICKUP --> OUT_FOR_DELIVERY : next()\n[driver]
+OUT_FOR_DELIVERY --> DELIVERED : next()\n[driver]
+DELIVERED --> [*]
+CANCELLED --> [*]
+
+note right of PREPARING
+  cancel() refused from here on
+end note
+@enduml

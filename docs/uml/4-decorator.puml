@@ -1,0 +1,93 @@
+@startuml 4-decorator
+!include style.iuml
+title Decorator — add-ons for menu items
+
+interface MenuItem <<Component>> {
+  + getName() : String
+  + getDescription() : String
+  + getPrice() : double
+}
+
+abstract class BaseMenuItem <<ConcreteComponent>> {
+  - name : String
+  - price : double
+  + getName() : String
+  + getDescription() : String
+  + getPrice() : double
+}
+class ClassicBurger
+class MargheritaPizza
+class Fries
+note "…and the other 10 menu items" as N_items
+
+abstract class AddOnDecorator <<Decorator>> {
+  # wrapped : MenuItem
+  # AddOnDecorator(wrapped : MenuItem)
+  + getName() : String
+  + getDescription() : String
+  + getPrice() : double
+}
+
+class ExtraCheese <<ConcreteDecorator>> {
+  + {static} PRICE : double = 15.00
+  + getDescription() : String
+  + getPrice() : double
+}
+class Bacon <<ConcreteDecorator>> {
+  + {static} PRICE : double = 20.00
+  + getDescription() : String
+  + getPrice() : double
+}
+class ExtraSauce <<ConcreteDecorator>> {
+  + {static} PRICE : double = 5.00
+  + getDescription() : String
+  + getPrice() : double
+}
+class Jalapenos <<ConcreteDecorator>> {
+  + {static} PRICE : double = 8.00
+  + getDescription() : String
+  + getPrice() : double
+}
+class LargeSize <<ConcreteDecorator>> {
+  + {static} MULTIPLIER : double = 1.30
+  + getDescription() : String
+  + getPrice() : double
+}
+
+enum AddOn {
+  EXTRA_CHEESE
+  BACON
+  EXTRA_SAUCE
+  JALAPENOS
+  LARGE_SIZE
+  --
+  - label : String
+  - priceText : String
+  + {abstract} applyTo(item : MenuItem) : MenuItem
+  + getLabel() : String
+  + getPriceText() : String
+}
+
+MenuItem <|.. BaseMenuItem
+BaseMenuItem <|-- ClassicBurger
+BaseMenuItem <|-- MargheritaPizza
+BaseMenuItem <|-- Fries
+Fries .. N_items
+
+MenuItem <|.. AddOnDecorator
+AddOnDecorator o--> "1" MenuItem : wrapped
+AddOnDecorator <|-- ExtraCheese
+AddOnDecorator <|-- Bacon
+AddOnDecorator <|-- ExtraSauce
+AddOnDecorator <|-- Jalapenos
+AddOnDecorator <|-- LargeSize
+
+AddOn ..> AddOnDecorator : <<create>>
+
+note bottom of AddOnDecorator
+  A decorator IS a MenuItem and HAS a MenuItem,
+  so add-ons stack at runtime:
+  new LargeSize(new Bacon(new ExtraCheese(new ClassicBurger())))
+  getPrice() = ((85 + 15) + 20) x 1.30 = 156.00
+end note
+@enduml

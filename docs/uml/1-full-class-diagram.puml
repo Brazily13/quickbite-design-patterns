@@ -1,0 +1,212 @@
+@startuml 1-full-class-diagram
+!include style.iuml
+set separator none
+skinparam nodesep 22
+skinparam ranksep 40
+skinparam dpi 110
+title QuickBite — Full Class Diagram
+
+package "com.quickbite" #FAFAFA {
+  class Main
+  class SeedData
+}
+
+package "ui" #F3E5F5 {
+  class ConsoleApp
+  class CustomerScreen
+  class KitchenScreen
+  class DriverScreen
+  class AdminScreen
+  class LiveFeedObserver
+  class ConsoleUtils <<utility>>
+}
+
+package "core" #E8F5E9 {
+  class OrderManager <<Singleton>> {
+    - {static} instance : OrderManager
+    + {static} getInstance() : OrderManager
+    + placeOrder(order : Order) : Order
+  }
+  class Customer
+  class Notification
+}
+
+package "menu  (Factory Method + Decorator)" #E3F2FD {
+  interface MenuItem {
+    + getName() : String
+    + getDescription() : String
+    + getPrice() : double
+  }
+  abstract class BaseMenuItem
+  abstract class MenuCategoryFactory {
+    # {abstract} createItem(code : String) : MenuItem
+    + orderItem(code : String) : MenuItem
+  }
+  class MainCourseFactory
+  class SideFactory
+  class DrinkFactory
+  class DessertFactory
+  class ClassicBurger
+  class Fries
+  class Soda
+  class ChocolateCake
+  abstract class AddOnDecorator {
+    # wrapped : MenuItem
+  }
+  class ExtraCheese
+  class Bacon
+  class ExtraSauce
+  class Jalapenos
+  class LargeSize
+  enum AddOn
+}
+
+package "order  (State)" #FFF3E0 {
+  class Cart
+  interface OrderSubject {
+    + attach(o : OrderObserver)
+    + detach(o : OrderObserver)
+    + notifyObservers()
+  }
+  class Order {
+    - state : OrderState
+    - observers : List<OrderObserver>
+    + next()
+    + cancel()
+    + setState(s : OrderState)
+  }
+  interface OrderState {
+    + next(order : Order)
+    + cancel(order : Order)
+    + getName() : String
+    + isFinal() : boolean
+  }
+  class PlacedState
+  class PreparingState
+  class ReadyForPickupState
+  class OutForDeliveryState
+  class DeliveredState
+  class CancelledState
+}
+
+package "notification  (Observer)" #FCE4EC {
+  interface OrderObserver {
+    + update(order : Order)
+  }
+  class CustomerNotifier
+  class KitchenDisplay
+  class DriverDispatcher
+  class SalesReport
+}
+
+package "payment + delivery  (Strategy)" #E0F7FA {
+  class CheckoutService {
+    + checkout(order : Order) : PaymentResult
+  }
+  class PaymentResult
+  interface PaymentStrategy {
+    + pay(amount : double) : PaymentResult
+    + getMethodName() : String
+  }
+  class CashOnDelivery
+  class CardPayment
+  class WalletPayment
+  interface DeliveryFeeStrategy {
+    + calculateFee(order : Order) : double
+    + getDescription() : String
+  }
+  class FlatFee
+  class DistanceBasedFee
+  class FreeAboveThreshold
+}
+
+' ---------- entry point & UI ----------
+Main ..> ConsoleApp
+ConsoleApp ..> SeedData
+ConsoleApp --> CustomerScreen
+ConsoleApp --> KitchenScreen
+ConsoleApp --> DriverScreen
+ConsoleApp --> AdminScreen
+ConsoleApp --> "*" Customer
+CustomerScreen --> "4" MenuCategoryFactory
+CustomerScreen ..> AddOn
+CustomerScreen ..> CheckoutService
+CustomerScreen ..> OrderManager
+KitchenScreen ..> OrderManager
+DriverScreen ..> OrderManager
+AdminScreen ..> OrderManager
+LiveFeedObserver ..|> OrderObserver
+
+' ---------- core ----------
+OrderManager --> OrderManager : instance
+OrderManager o-- "*" Order
+OrderManager *-- CustomerNotifier
+OrderManager *-- KitchenDisplay
+OrderManager *-- DriverDispatcher
+OrderManager *-- SalesReport
+Customer *-- "1" Cart
+Customer *-- "*" Notification
+
+' ---------- menu: Factory Method ----------
+MenuCategoryFactory <|-- MainCourseFactory
+MenuCategoryFactory <|-- SideFactory
+MenuCategoryFactory <|-- DrinkFactory
+MenuCategoryFactory <|-- DessertFactory
+MenuCategoryFactory ..> MenuItem : creates
+MenuItem <|.. BaseMenuItem
+BaseMenuItem <|-- ClassicBurger
+BaseMenuItem <|-- Fries
+BaseMenuItem <|-- Soda
+BaseMenuItem <|-- ChocolateCake
+note "…plus 9 more dishes\n(see Figure 2)" as NItems
+ChocolateCake .. NItems
+
+' ---------- menu: Decorator ----------
+MenuItem <|.. AddOnDecorator
+AddOnDecorator o--> "1" MenuItem : wrapped
+AddOnDecorator <|-- ExtraCheese
+AddOnDecorator <|-- Bacon
+AddOnDecorator <|-- ExtraSauce
+AddOnDecorator <|-- Jalapenos
+AddOnDecorator <|-- LargeSize
+AddOn ..> AddOnDecorator : creates
+
+' ---------- order: State + Subject ----------
+Cart o-- "*" MenuItem
+Order o-- "1..*" MenuItem : items
+Order --> "1" Customer
+OrderSubject <|.. Order
+Order o--> "1" OrderState : state
+OrderState <|.. PlacedState
+OrderState <|.. PreparingState
+OrderState <|.. ReadyForPickupState
+OrderState <|.. OutForDeliveryState
+OrderState <|.. DeliveredState
+OrderState <|.. CancelledState
+
+' ---------- notification: Observer ----------
+Order o--> "*" OrderObserver : observers
+OrderObserver <|.. CustomerNotifier
+OrderObserver <|.. KitchenDisplay
+OrderObserver <|.. DriverDispatcher
+OrderObserver <|.. SalesReport
+CustomerNotifier ..> Customer
+
+' ---------- payment + delivery: Strategy ----------
+CheckoutService o--> "1" PaymentStrategy
+CheckoutService o--> "1" DeliveryFeeStrategy
+CheckoutService ..> PaymentResult
+CheckoutService ..> Order
+PaymentStrategy <|.. CashOnDelivery
+PaymentStrategy <|.. CardPayment
+PaymentStrategy <|.. WalletPayment
+WalletPayment --> Customer
+DeliveryFeeStrategy <|.. FlatFee
+DeliveryFeeStrategy <|.. DistanceBasedFee
+DeliveryFeeStrategy <|.. FreeAboveThreshold
+
+legend right
+  Every ui class uses ConsoleUtils for input/output (arrows omitted).
+  Member details for each pattern are in Figures 2–7.
+endlegend
+@enduml
