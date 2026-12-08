@@ -1,7 +1,9 @@
 package com.quickbite.ui;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Scanner;
+import java.util.function.Function;
 
 /**
  * All console input/output helpers. Only the ui package prints or reads input; the pattern
@@ -139,6 +141,22 @@ public final class ConsoleUtils {
     /** 50.0 -> "50", 0.10 -> "0.1" (for messages). */
     private static String plain(double value) {
         return java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
+    }
+
+    /** Spaces kept between two table columns. */
+    public static final int COLUMN_GAP = 2;
+
+    /**
+     * Width of a table column: fits the header and the longest value, plus a gap.
+     * Long values (e.g. a long customer name) push the next column right instead of touching it,
+     * while short values keep the column as narrow as the header.
+     */
+    public static <T> int columnWidth(String header, List<T> rows, Function<T, String> value) {
+        int width = header.length();
+        for (T row : rows) {
+            width = Math.max(width, value.apply(row).length());
+        }
+        return width + COLUMN_GAP;
     }
 
     /** Pads to the right without cutting long text. */

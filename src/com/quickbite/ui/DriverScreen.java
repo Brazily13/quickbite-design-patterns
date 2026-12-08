@@ -18,8 +18,13 @@ public class DriverScreen {
             if (pickups.isEmpty()) {
                 println("(nothing to deliver right now)");
             }
+            int idWidth = columnWidth("ID", pickups, o -> "#" + o.getId());
+            int nameWidth = columnWidth("CUSTOMER", pickups, o -> o.getCustomer().getName());
+            if (!pickups.isEmpty()) {
+                println(pad("ID", idWidth) + pad("CUSTOMER", nameWidth) + "STATUS");
+            }
             for (Order order : pickups) {
-                println(bold(pad("#" + order.getId(), 7) + pad(order.getCustomer().getName(), 8)
+                println(bold(pad("#" + order.getId(), idWidth) + pad(order.getCustomer().getName(), nameWidth)
                         + order.getStatus()));
                 println("     " + order.getCustomer().getAddress() + " (" + order.getCustomer().getDistanceKm()
                         + " km)  -  " + money(order.getTotal()) + "  " + order.getPaymentMethod());

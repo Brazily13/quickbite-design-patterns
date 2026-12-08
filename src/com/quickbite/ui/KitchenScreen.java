@@ -19,9 +19,11 @@ public class KitchenScreen {
             if (queue.isEmpty()) {
                 println("(no orders in the queue)");
             } else {
-                println(pad("ID", 7) + pad("CUSTOMER", 10) + "STATUS");
+                int idWidth = columnWidth("ID", queue, o -> "#" + o.getId());
+                int nameWidth = columnWidth("CUSTOMER", queue, o -> o.getCustomer().getName());
+                println(pad("ID", idWidth) + pad("CUSTOMER", nameWidth) + "STATUS");
                 for (Order order : queue) {
-                    println(bold(pad("#" + order.getId(), 7) + pad(order.getCustomer().getName(), 10)
+                    println(bold(pad("#" + order.getId(), idWidth) + pad(order.getCustomer().getName(), nameWidth)
                             + order.getStatus()));
                     for (MenuItem item : order.getItems()) {
                         println("     - " + item.getDescription());

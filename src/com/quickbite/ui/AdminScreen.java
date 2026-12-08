@@ -4,6 +4,7 @@ import com.quickbite.core.OrderManager;
 import com.quickbite.notification.SalesReport;
 import com.quickbite.order.Order;
 
+import java.util.List;
 import java.util.Map;
 
 import static com.quickbite.ui.ConsoleUtils.*;
@@ -30,10 +31,16 @@ public class AdminScreen {
         println(byPayment.toString());
 
         header("ALL ORDERS");
-        println(pad("ID", 7) + pad("CUSTOMER", 10) + pad("STATUS", 18) + padLeft("TOTAL", 9) + "  " + "PAYMENT");
-        for (Order order : manager.getAllOrders()) {
-            println(pad("#" + order.getId(), 7) + pad(order.getCustomer().getName(), 10)
-                    + pad(order.getStatus(), 18) + padLeft(money(order.getTotal()), 9)
+        List<Order> orders = manager.getAllOrders();
+        int idWidth = columnWidth("ID", orders, o -> "#" + o.getId());
+        int nameWidth = columnWidth("CUSTOMER", orders, o -> o.getCustomer().getName());
+        int statusWidth = columnWidth("STATUS", orders, Order::getStatus);
+        int totalWidth = columnWidth("TOTAL", orders, o -> money(o.getTotal()));   // right-aligned
+        println(pad("ID", idWidth) + pad("CUSTOMER", nameWidth) + pad("STATUS", statusWidth)
+                + padLeft("TOTAL", totalWidth) + "  PAYMENT");
+        for (Order order : orders) {
+            println(pad("#" + order.getId(), idWidth) + pad(order.getCustomer().getName(), nameWidth)
+                    + pad(order.getStatus(), statusWidth) + padLeft(money(order.getTotal()), totalWidth)
                     + "  " + order.getPaymentMethod());
         }
         pause();

@@ -46,13 +46,16 @@ public class ConsoleApp {
 
     private Customer chooseCustomer() {
         header("WHO ARE YOU?");
+        int newCustomerOption = customers.size() + 1;
+        int numberWidth = (newCustomerOption + ") ").length();      // "9) " vs "10) " stays aligned
+        int nameWidth = columnWidth("", customers, Customer::getName);
+        int addressWidth = columnWidth("", customers, Customer::getAddress);
         for (int i = 0; i < customers.size(); i++) {
             Customer c = customers.get(i);
-            println((i + 1) + ") " + pad(c.getName(), 12) + pad(c.getAddress(), 22)
+            println(pad((i + 1) + ")", numberWidth) + pad(c.getName(), nameWidth) + pad(c.getAddress(), addressWidth)
                     + "wallet " + money(c.getWalletBalance()));
         }
-        int newCustomerOption = customers.size() + 1;
-        println(newCustomerOption + ") + New customer");
+        println(pad(newCustomerOption + ")", numberWidth) + "+ New customer");
         println("0) Back");
         int choice = readInt("Select", 0, newCustomerOption);
         if (choice == 0) return null;

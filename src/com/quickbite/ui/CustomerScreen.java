@@ -120,9 +120,9 @@ public class CustomerScreen {
                 pause();
                 return;
             }
-            printItems(cart.getItems());
+            int width = printItems(cart.getItems());
             line();
-            println(pad("Subtotal", 44) + padLeft(money(cart.getSubtotal()), 10));
+            println(pad("Subtotal", width) + padLeft(money(cart.getSubtotal()), 10));
             blank();
             println("1) Remove an item   2) Clear cart   0) Back");
             int choice = readInt("Select", 0, 2);
@@ -150,9 +150,9 @@ public class CustomerScreen {
         CheckoutService checkout = new CheckoutService();
 
         header("CHECKOUT");
-        printItems(order.getItems());
+        int width = printItems(order.getItems());
         line();
-        println(pad("Subtotal", 44) + padLeft(money(order.getSubtotal()), 10));
+        println(pad("Subtotal", width) + padLeft(money(order.getSubtotal()), 10));
 
         // 1) Delivery fee strategy
         List<DeliveryFeeStrategy> feeOptions = Arrays.asList(
@@ -168,8 +168,8 @@ public class CustomerScreen {
         }
         DeliveryFeeStrategy feeStrategy = feeOptions.get(readInt("Delivery option", 1, feeOptions.size()) - 1);
         checkout.setDeliveryFeeStrategy(feeStrategy);
-        println(pad("Delivery fee", 44) + padLeft(money(checkout.calculateDeliveryFee(order)), 10));
-        println(bold(pad("TOTAL", 44) + padLeft(money(checkout.calculateTotal(order)), 10)));
+        println(pad("Delivery fee", width) + padLeft(money(checkout.calculateDeliveryFee(order)), 10));
+        println(bold(pad("TOTAL", width) + padLeft(money(checkout.calculateTotal(order)), 10)));
 
         // 2) Payment strategy (retry until one works or the customer gives up)
         while (true) {
@@ -262,10 +262,19 @@ public class CustomerScreen {
         }
     }
 
-    private void printItems(List<MenuItem> items) {
+    /**
+     * Prints numbered items with their prices lined up. The text column grows when an item has a
+     * long description (many add-ons). Returns its width so Subtotal/TOTAL can line up too.
+     */
+    private int printItems(List<MenuItem> items) {
+        List<String> labels = new ArrayList<>();
         for (int i = 0; i < items.size(); i++) {
-            MenuItem item = items.get(i);
-            println(pad((i + 1) + ". " + item.getDescription(), 44) + padLeft(money(item.getPrice()), 10));
+            labels.add((i + 1) + ". " + items.get(i).getDescription());
         }
+        int width = Math.max(44, columnWidth("", labels, label -> label));
+        for (int i = 0; i < items.size(); i++) {
+            println(pad(labels.get(i), width) + padLeft(money(items.get(i).getPrice()), 10));
+        }
+        return width;
     }
 }
