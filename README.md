@@ -9,7 +9,25 @@ Patterns used: **Factory Method, Singleton, Decorator, State, Observer, Strategy
 
 Uses plain Java 8+ with no libraries.
 
-## Run it
+## Quick start (no compiling)
+
+1. Install Java 8 or newer, if you don't have it.
+2. Download **`quickbite.jar`** from the [latest release](../../releases/latest).
+3. In a terminal, from the folder you saved it in:
+
+```bash
+java -jar quickbite.jar
+```
+
+## Build the JAR yourself
+
+Needs a JDK 9 or newer. Creates `build/quickbite.jar`:
+
+```bash
+./build-jar.sh
+```
+
+## Run from source
 
 **IntelliJ IDEA:** open the `sdp` folder → right-click `src` → *Mark Directory as → Sources Root* →
 open `src/com/quickbite/Main.java` → ▶ Run.
