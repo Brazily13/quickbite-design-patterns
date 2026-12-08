@@ -53,10 +53,10 @@ package "menu  (Factory Method + Decorator)" #E3F2FD {
   abstract class AddOnDecorator {
     # wrapped : MenuItem
   }
+  abstract class FixedPriceAddOn
   class ExtraCheese
-  class Bacon
-  class ExtraSauce
-  class Jalapenos
+  class LemonSlice
+  class WhippedCream
   class LargeSize
   enum AddOn
 }
@@ -164,12 +164,15 @@ ChocolateCake .. NItems
 ' ---------- menu: Decorator ----------
 MenuItem <|.. AddOnDecorator
 AddOnDecorator o--> "1" MenuItem : wrapped
-AddOnDecorator <|-- ExtraCheese
-AddOnDecorator <|-- Bacon
-AddOnDecorator <|-- ExtraSauce
-AddOnDecorator <|-- Jalapenos
+AddOnDecorator <|-- FixedPriceAddOn
 AddOnDecorator <|-- LargeSize
+FixedPriceAddOn <|-- ExtraCheese
+FixedPriceAddOn <|-- LemonSlice
+FixedPriceAddOn <|-- WhippedCream
+note "…plus 9 more add-ons\n(see Figure 4)" as NAddOns
+WhippedCream .. NAddOns
 AddOn ..> AddOnDecorator : creates
+MenuCategoryFactory ..> AddOn : offers
 
 ' ---------- order: State + Subject ----------
 Cart o-- "*" MenuItem

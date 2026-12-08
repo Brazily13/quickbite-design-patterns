@@ -59,7 +59,7 @@ and one cancelled order. Ahmed has no orders yet (wallet 150), so the demo uses 
 ## Easy extensions to mention in the presentation
 
 - New dish → one class + one `case` line in its factory.
-- New add-on → one decorator + one `AddOn` constant.
+- New add-on → one small `FixedPriceAddOn` subclass + one `AddOn` constant, then list it in `getAddOns()` of the categories where it fits.
 - New payment method (e.g. Fawry) → one class implementing `PaymentStrategy`.
 - SMS notifications or wallet refunds on cancel → one new `OrderObserver`.
 - New lifecycle step (e.g. "Quality check") → one new state class, change one `next()`.

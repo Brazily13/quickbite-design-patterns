@@ -82,7 +82,7 @@ public class CustomerScreen {
             if (code.equals("0")) return;
             try {
                 MenuItem item = factory.orderItem(code);   // the factory decides the concrete class
-                item = customize(item);
+                item = customize(item, factory.getAddOns());   // only add-ons that fit this category
                 customer.getCart().add(item);
                 success("Added: " + item.getDescription() + "  " + money(item.getPrice()));
             } catch (IllegalArgumentException e) {
@@ -93,19 +93,19 @@ public class CustomerScreen {
 
     // ---------------- Decorator ----------------
 
-    private MenuItem customize(MenuItem item) {
-        AddOn[] addOns = AddOn.values();
+    private MenuItem customize(MenuItem item, List<AddOn> addOns) {
         while (true) {
             header("CUSTOMIZE: " + item.getName());
             println("Current: " + bold(item.getDescription()) + "  " + money(item.getPrice()));
             line();
-            for (int i = 0; i < addOns.length; i++) {
-                println((i + 1) + ") " + pad(addOns[i].getLabel(), 16) + addOns[i].getPriceText());
+            for (int i = 0; i < addOns.size(); i++) {
+                AddOn addOn = addOns.get(i);
+                println((i + 1) + ") " + pad(addOn.getLabel(), 18) + addOn.getPriceText());
             }
             println("0) Done - add to cart");
-            int choice = readInt("Select", 0, addOns.length);
+            int choice = readInt("Select", 0, addOns.size());
             if (choice == 0) return item;
-            item = addOns[choice - 1].applyTo(item);       // wrap the item in one more decorator
+            item = addOns.get(choice - 1).applyTo(item);   // wrap the item in one more decorator
         }
     }
 

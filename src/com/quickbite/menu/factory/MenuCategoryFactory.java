@@ -1,6 +1,7 @@
 package com.quickbite.menu.factory;
 
 import com.quickbite.menu.MenuItem;
+import com.quickbite.menu.addons.AddOn;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -20,6 +21,9 @@ public abstract class MenuCategoryFactory {
     public abstract String getCategoryName();
 
     public abstract List<String> getItemCodes();
+
+    /** The add-ons that make sense for this category (no bacon on cheesecake). */
+    public abstract List<AddOn> getAddOns();
 
     /** Uses the factory method and adds validation shared by every category. */
     public MenuItem orderItem(String code) {

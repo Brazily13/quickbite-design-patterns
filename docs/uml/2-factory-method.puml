@@ -21,21 +21,26 @@ abstract class MenuCategoryFactory <<Creator>> {
   # {abstract} createItem(code : String) : MenuItem
   + {abstract} getCategoryName() : String
   + {abstract} getItemCodes() : List<String>
+  + {abstract} getAddOns() : List<AddOn>
   + orderItem(code : String) : MenuItem
   + getMenu() : Map<String, MenuItem>
 }
 
 class MainCourseFactory <<ConcreteCreator>> {
   # createItem(code : String) : MenuItem
+  + getAddOns() : List<AddOn>
 }
 class SideFactory <<ConcreteCreator>> {
   # createItem(code : String) : MenuItem
+  + getAddOns() : List<AddOn>
 }
 class DrinkFactory <<ConcreteCreator>> {
   # createItem(code : String) : MenuItem
+  + getAddOns() : List<AddOn>
 }
 class DessertFactory <<ConcreteCreator>> {
   # createItem(code : String) : MenuItem
+  + getAddOns() : List<AddOn>
 }
 
 package "Concrete Products  (all 13 extend BaseMenuItem)" <<Rectangle>> {

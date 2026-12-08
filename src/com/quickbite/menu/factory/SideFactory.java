@@ -1,6 +1,7 @@
 package com.quickbite.menu.factory;
 
 import com.quickbite.menu.MenuItem;
+import com.quickbite.menu.addons.AddOn;
 import com.quickbite.menu.items.*;
 
 import java.util.Arrays;
@@ -17,6 +18,12 @@ public class SideFactory extends MenuCategoryFactory {
     @Override
     public List<String> getItemCodes() {
         return Arrays.asList("F1", "F2", "F3");
+    }
+
+    @Override
+    public List<AddOn> getAddOns() {
+        return Arrays.asList(AddOn.EXTRA_CHEESE, AddOn.BACON, AddOn.EXTRA_SAUCE,
+                AddOn.JALAPENOS, AddOn.LARGE_SIZE);
     }
 
     @Override

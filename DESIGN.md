@@ -87,20 +87,30 @@ public final class OrderManager {
 | Component | `MenuItem` | Shared with Factory Method |
 | Concrete Component | `Burger`, `Pizza`, … | Object being wrapped |
 | Decorator | `AddOnDecorator` (abstract, implements `MenuItem`) | Holds a `MenuItem wrapped`; forwards calls |
-| Concrete Decorators | `ExtraCheese` (+15), `Bacon` (+20), `ExtraSauce` (+5), `Jalapenos` (+8), `LargeSize` (×1.3) | Add to the name/description and price |
+| Shared base | `FixedPriceAddOn` (abstract, extends `AddOnDecorator`) | Adds a label and a fixed price, written once for 12 add-ons |
+| Concrete Decorators | Mains & sides: `ExtraCheese` (+15), `Bacon` (+20), `ExtraSauce` (+5), `Jalapenos` (+8) · Drinks: `ExtraIce` (+2), `LemonSlice` (+3), `FreshMint` (+4) · Desserts: `WhippedCream` (+10), `ChocolateSauce` (+8), `CaramelDrizzle` (+8), `IceCreamScoop` (+20), `Sprinkles` (+5) · `LargeSize` (×1.3, mains/sides/drinks) | Add to the description and price |
+
+Each category factory decides which add-ons fit it through `getAddOns()`, so a cheesecake is offered
+dessert toppings and never bacon or jalapeños.
 
 ```java
 public abstract class AddOnDecorator implements MenuItem {
     protected final MenuItem wrapped;
     protected AddOnDecorator(MenuItem wrapped) { this.wrapped = wrapped; }
-    public String getName() { return wrapped.getName(); }
+    public String getName()        { return wrapped.getName(); }
+    public String getDescription() { return wrapped.getDescription(); }
+    public double getPrice()       { return wrapped.getPrice(); }
 }
-public class ExtraCheese extends AddOnDecorator {
-    public ExtraCheese(MenuItem m) { super(m); }
-    public String getDescription() { return wrapped.getDescription() + " + Extra Cheese"; }
-    public double getPrice()       { return wrapped.getPrice() + 15; }
+public abstract class FixedPriceAddOn extends AddOnDecorator {
+    private final String label; private final double extraPrice;
+    protected FixedPriceAddOn(MenuItem m, String label, double extraPrice) { super(m); ... }
+    public String getDescription() { return wrapped.getDescription() + " + " + label; }
+    public double getPrice()       { return wrapped.getPrice() + extraPrice; }
 }
-// usage: new LargeSize(new Bacon(new ExtraCheese(burger)))
+public class WhippedCream extends FixedPriceAddOn {
+    public WhippedCream(MenuItem m) { super(m, "Whipped Cream", 10.00); }
+}
+// usage: new IceCreamScoop(new WhippedCream(cheesecake))   -> 50 + 10 + 20 = 80.00
 ```
 
 ### 3.4 State — Member 3

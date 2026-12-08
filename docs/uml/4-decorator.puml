@@ -16,8 +16,8 @@ abstract class BaseMenuItem <<ConcreteComponent>> {
   + getPrice() : double
 }
 class ClassicBurger
-class MargheritaPizza
-class Fries
+class Soda
+class Cheesecake
 note "…and the other 10 menu items" as N_items
 
 abstract class AddOnDecorator <<Decorator>> {
@@ -28,38 +28,68 @@ abstract class AddOnDecorator <<Decorator>> {
   + getPrice() : double
 }
 
-class ExtraCheese <<ConcreteDecorator>> {
-  + {static} PRICE : double = 15.00
+abstract class FixedPriceAddOn {
+  - label : String
+  - extraPrice : double
+  # FixedPriceAddOn(wrapped : MenuItem, label : String, extraPrice : double)
   + getDescription() : String
   + getPrice() : double
 }
-class Bacon <<ConcreteDecorator>> {
-  + {static} PRICE : double = 20.00
-  + getDescription() : String
-  + getPrice() : double
-}
-class ExtraSauce <<ConcreteDecorator>> {
-  + {static} PRICE : double = 5.00
-  + getDescription() : String
-  + getPrice() : double
-}
-class Jalapenos <<ConcreteDecorator>> {
-  + {static} PRICE : double = 8.00
-  + getDescription() : String
-  + getPrice() : double
-}
+
 class LargeSize <<ConcreteDecorator>> {
   + {static} MULTIPLIER : double = 1.30
   + getDescription() : String
   + getPrice() : double
 }
 
+package "Mains & sides" <<Rectangle>> {
+  class ExtraCheese <<ConcreteDecorator>> {
+    + {static} PRICE : double = 15.00
+  }
+  class Bacon <<ConcreteDecorator>> {
+    + {static} PRICE : double = 20.00
+  }
+  class ExtraSauce <<ConcreteDecorator>> {
+    + {static} PRICE : double = 5.00
+  }
+  class Jalapenos <<ConcreteDecorator>> {
+    + {static} PRICE : double = 8.00
+  }
+}
+package "Drinks" <<Rectangle>> {
+  class ExtraIce <<ConcreteDecorator>> {
+    + {static} PRICE : double = 2.00
+  }
+  class LemonSlice <<ConcreteDecorator>> {
+    + {static} PRICE : double = 3.00
+  }
+  class FreshMint <<ConcreteDecorator>> {
+    + {static} PRICE : double = 4.00
+  }
+}
+package "Desserts" <<Rectangle>> {
+  class WhippedCream <<ConcreteDecorator>> {
+    + {static} PRICE : double = 10.00
+  }
+  class ChocolateSauce <<ConcreteDecorator>> {
+    + {static} PRICE : double = 8.00
+  }
+  class CaramelDrizzle <<ConcreteDecorator>> {
+    + {static} PRICE : double = 8.00
+  }
+  class IceCreamScoop <<ConcreteDecorator>> {
+    + {static} PRICE : double = 20.00
+  }
+  class Sprinkles <<ConcreteDecorator>> {
+    + {static} PRICE : double = 5.00
+  }
+}
+
 enum AddOn {
-  EXTRA_CHEESE
-  BACON
-  EXTRA_SAUCE
-  JALAPENOS
-  LARGE_SIZE
+  EXTRA_CHEESE, BACON, EXTRA_SAUCE, JALAPENOS
+  EXTRA_ICE, LEMON_SLICE, FRESH_MINT
+  WHIPPED_CREAM, CHOCOLATE_SAUCE, CARAMEL_DRIZZLE
+  ICE_CREAM_SCOOP, SPRINKLES, LARGE_SIZE
   --
   - label : String
   - priceText : String
@@ -68,26 +98,45 @@ enum AddOn {
   + getPriceText() : String
 }
 
+abstract class MenuCategoryFactory {
+  + {abstract} getAddOns() : List<AddOn>
+}
+
 MenuItem <|.. BaseMenuItem
 BaseMenuItem <|-- ClassicBurger
-BaseMenuItem <|-- MargheritaPizza
-BaseMenuItem <|-- Fries
-Fries .. N_items
+BaseMenuItem <|-- Soda
+BaseMenuItem <|-- Cheesecake
+Cheesecake .. N_items
 
 MenuItem <|.. AddOnDecorator
 AddOnDecorator o--> "1" MenuItem : wrapped
-AddOnDecorator <|-- ExtraCheese
-AddOnDecorator <|-- Bacon
-AddOnDecorator <|-- ExtraSauce
-AddOnDecorator <|-- Jalapenos
+AddOnDecorator <|-- FixedPriceAddOn
 AddOnDecorator <|-- LargeSize
+FixedPriceAddOn <|-- ExtraCheese
+FixedPriceAddOn <|-- Bacon
+FixedPriceAddOn <|-- ExtraSauce
+FixedPriceAddOn <|-- Jalapenos
+FixedPriceAddOn <|-- ExtraIce
+FixedPriceAddOn <|-- LemonSlice
+FixedPriceAddOn <|-- FreshMint
+FixedPriceAddOn <|-- WhippedCream
+FixedPriceAddOn <|-- ChocolateSauce
+FixedPriceAddOn <|-- CaramelDrizzle
+FixedPriceAddOn <|-- IceCreamScoop
+FixedPriceAddOn <|-- Sprinkles
 
 AddOn ..> AddOnDecorator : <<create>>
+MenuCategoryFactory ..> AddOn : offers
 
-note bottom of AddOnDecorator
+note right of AddOnDecorator
   A decorator IS a MenuItem and HAS a MenuItem,
   so add-ons stack at runtime:
-  new LargeSize(new Bacon(new ExtraCheese(new ClassicBurger())))
-  getPrice() = ((85 + 15) + 20) x 1.30 = 156.00
+  new IceCreamScoop(new WhippedCream(new Cheesecake()))
+  getPrice() = 50 + 10 + 20 = 80.00
+end note
+
+note bottom of MenuCategoryFactory
+  Each category lists only the add-ons
+  that fit it (no bacon on cheesecake).
 end note
 @enduml

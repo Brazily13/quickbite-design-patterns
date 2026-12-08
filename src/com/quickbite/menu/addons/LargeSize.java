@@ -7,6 +7,7 @@ import com.quickbite.menu.MenuItem;
  * Wrapping order matters: Large(Cheese(Burger)) also enlarges the cheese.
  */
 public class LargeSize extends AddOnDecorator {
+    public static final String LABEL = "Large Size";
     public static final double MULTIPLIER = 1.30;
 
     public LargeSize(MenuItem item) {
