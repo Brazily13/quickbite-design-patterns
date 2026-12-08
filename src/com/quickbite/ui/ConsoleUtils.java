@@ -98,6 +98,34 @@ public final class ConsoleUtils {
         }
     }
 
+    /** Decimal input such as a distance or an amount of money, kept within [min, max]. */
+    public static double readDouble(String prompt, double min, double max) {
+        while (true) {
+            String text = readLine(prompt);
+            try {
+                double value = Double.parseDouble(text);
+                if (value >= min && value <= max) {
+                    return value;
+                }
+            } catch (NumberFormatException ignored) {
+                // fall through to the error message
+            }
+            error("Please enter a number from " + plain(min) + " to " + plain(max) + ".");
+        }
+    }
+
+    /** Text input that cannot be empty and is at most maxLength characters. */
+    public static String readText(String prompt, int maxLength) {
+        while (true) {
+            String text = readLine(prompt);
+            if (!text.isEmpty() && text.length() <= maxLength) {
+                return text;
+            }
+            error(text.isEmpty() ? "This field cannot be empty."
+                                 : "Please keep it to " + maxLength + " characters or fewer.");
+        }
+    }
+
     public static void pause() {
         readLine("Press Enter to continue");
     }
@@ -106,6 +134,11 @@ public final class ConsoleUtils {
 
     public static String money(double value) {
         return String.format(Locale.US, "%,.2f", value);
+    }
+
+    /** 50.0 -> "50", 0.10 -> "0.1" (for messages). */
+    private static String plain(double value) {
+        return java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString();
     }
 
     /** Pads to the right without cutting long text. */

@@ -48,11 +48,43 @@ public class ConsoleApp {
         header("WHO ARE YOU?");
         for (int i = 0; i < customers.size(); i++) {
             Customer c = customers.get(i);
-            println((i + 1) + ") " + pad(c.getName(), 8) + pad(c.getAddress(), 18)
+            println((i + 1) + ") " + pad(c.getName(), 12) + pad(c.getAddress(), 22)
                     + "wallet " + money(c.getWalletBalance()));
         }
+        int newCustomerOption = customers.size() + 1;
+        println(newCustomerOption + ") + New customer");
         println("0) Back");
-        int choice = readInt("Select", 0, customers.size());
-        return choice == 0 ? null : customers.get(choice - 1);
+        int choice = readInt("Select", 0, newCustomerOption);
+        if (choice == 0) return null;
+        if (choice == newCustomerOption) return createCustomer();
+        return customers.get(choice - 1);
+    }
+
+    /** Sign-up: asks for the details, creates the customer and logs them straight in. */
+    private Customer createCustomer() {
+        header("NEW CUSTOMER");
+        println("Enter 0 as the name to cancel.");
+        String name;
+        while (true) {
+            name = readText("Name", 20);
+            if (name.equals("0")) return null;
+            if (findCustomer(name) == null) break;
+            error("A customer called " + name + " already exists. Please pick another name.");
+        }
+        String address = readText("Delivery address", 30);
+        double distanceKm = readDouble("Distance from the restaurant in km", 0.1, 50);
+        double wallet = readDouble("Starting wallet balance (0 for none)", 0, 10000);
+
+        Customer customer = new Customer(name, address, distanceKm, wallet);
+        customers.add(customer);
+        success("Welcome, " + customer.getName() + "! Your account is ready.");
+        return customer;
+    }
+
+    private Customer findCustomer(String name) {
+        for (Customer c : customers) {
+            if (c.getName().equalsIgnoreCase(name.trim())) return c;
+        }
+        return null;
     }
 }

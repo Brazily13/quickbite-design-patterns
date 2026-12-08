@@ -16,8 +16,20 @@ public class Customer {
     private final List<Notification> inbox = new ArrayList<>();
 
     public Customer(String name, String address, double distanceKm, double walletBalance) {
-        this.name = name;
-        this.address = address;
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException("Name is required.");
+        }
+        if (address == null || address.trim().isEmpty()) {
+            throw new IllegalArgumentException("Address is required.");
+        }
+        if (distanceKm <= 0) {
+            throw new IllegalArgumentException("Distance must be more than 0 km.");
+        }
+        if (walletBalance < 0) {
+            throw new IllegalArgumentException("Wallet balance cannot be negative.");
+        }
+        this.name = name.trim();
+        this.address = address.trim();
         this.distanceKm = distanceKm;
         this.walletBalance = walletBalance;
     }

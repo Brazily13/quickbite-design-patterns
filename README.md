@@ -48,6 +48,8 @@ If you see codes like `[32m` instead of colors, run with `--no-color`.
 
 Seeded data: Sara has an order in the kitchen, Omar has one ready for pickup, plus one delivered
 and one cancelled order. Ahmed has no orders yet (wallet 150), so the demo uses him.
+You can also sign up a new customer: Customer → **+ New customer** asks for a name, address,
+distance and starting wallet balance, then logs you straight in.
 
 1. **Factory Method** — Customer → Ahmed → Browse → Main Courses → `B1`.
 2. **Decorator** — add Extra Cheese, then Bacon, and watch the description and price grow. Add Fries with Large Size.
