@@ -1,2 +1,7 @@
 tests/** text eol=lf
 *.sh text eol=lf
+
+# GitHub language bar: count only QuickBite's own code (C++), not the copied-in libraries or the docs.
+third_party/** linguist-vendored
+docs/** linguist-documentation
+tests/** linguist-documentation

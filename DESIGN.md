@@ -440,44 +440,51 @@ revenue, revenue by payment method) and a table of every order.
 ## 6. Window Design (Dear ImGui)
 
 One window, drawn again every frame (Dear ImGui is an *immediate-mode* UI: the code that draws a button
-is also the code that handles its click).
+is also the code that handles its click). The look is warm and lively on purpose: a food app should feel
+appetising, and every pattern should be *visible* during the presentation.
 
 ```
-+-----------------------------------------------------------------------------------+
-| QuickBite  Food Ordering & Delivery System        Orders 5   Active 3   Customers 3 |
-+-----------------------------------------------------------+-----------------------+
-| [Customer] [Kitchen (2)] [Driver (1)] [Admin] [How it works] | Live feed             |
-|                                                           | Observer: GuiLiveFeed |
-| Customer [Ahmed v] [+ New customer]  12 Nile St. (4.0 km) | 14:05:09 #1005 Ahmed  |
-|                                                           |    PLACED             |
-| Menu  Factory Method            | Cart (2)  Decorator     | 14:03:51 #1004 Sara   |
-| [Main Courses][Sides][Drinks].. |  ...           Remove   |    READY_FOR_PICKUP   |
-|  B1 Classic Burger  85.00 Add...| Checkout  Strategy      |                       |
-|  ...                            |  (o) Flat fee   20.00   |                       |
-| My orders  State + Observer     |  ( ) By distance ...    |                       |
-|  #1005 PLACED ...  [Cancel]     |  Pay with (o) Cash ...  |                       |
-| Notifications  Observer         |  TOTAL 199.00           |                       |
-|  14:05 new Order #1005 received |  [ Place order ]        |                       |
-+-----------------------------------------------------------+-----------------------+
-| [OK] Order #1005 placed. Charged 199.00 to card **** 4242 (simulated).             |
-+-----------------------------------------------------------------------------------+
++--------------------------------------------------------------------------------------+
+| (bag) QuickBite   Food ordering & delivery        [5 orders] [3 active] [3 cust] (moon)|  <- gradient banner
++--------------------------------------------------------------------------------------+
+| (Customer) (Kitchen 2) (Driver 1) (Admin) (How it works)                                |  <- pill tabs
++-----------------------------------------------+------------------------+---------------+
+| (A) Hi, Ahmed!  12 Nile St. 4 km  [Ahmed v][+New]| Your cart  2  Decorator | (o) Live feed |
+| [wallet 150.00 .................... + Top up ]| (burger) Classic... x  | Observer      |
+| What are you craving?  Factory Method         | (juice)  Orange...  x  | * #1005 Ahmed |
+| (Main) (Sides) (Drinks) (Desserts)            | Checkout  Strategy+... |   [Placed]    |
+| +--------+ +--------+ +--------+              | (o) Flat fee   20.00   | * #1004 Sara  |
+| | burger | | burger | | pizza  |              | ( ) By distance 20.00  |   [Ready]     |
+| | 85.00 +| |120.00 +| |110.00 +|              | [Cash][Card][Wallet]   |               |
+| +--------+ +--------+ +--------+              | [Wallet + cash/card]   |               |
+| Your orders  State + Observer                 |------------------------|               |
+| #1005 [Placed]                         199.00 | Total          205.00  |               |
+| (v)---( )---( )---( )---( )  tracker          | [ Place order . 205.00]|               |
++-----------------------------------------------+------------------------+---------------+
+                                                           [ (v) Order #1005 placed! ]  <- pop-up message
 ```
 
-- **Customer tab:** customer picker and sign-up; the menu (one tab per factory); a *Customize item*
-  popup that shows the price and the decorator chain growing with each add-on; the cart; checkout with
-  the delivery and payment strategies as radio buttons (including *Wallet + cash/card*, the Composite);
-  my orders with a *Cancel* button; notifications; a **Top up** button (card only) next to the wallet.
-- **Kitchen / Driver tabs:** the lists kept by `KitchenDisplay` and `DriverDispatcher`, with one button
-  per order that calls `next()` and a *Cancel* button that the state may refuse.
-- **Admin tab:** `SalesReport` numbers as cards, revenue by payment method, and every order.
-- **How it works tab:** where each pattern appears in the window (a guide for the presentation).
-- **Live feed panel:** filled by the `GuiLiveFeed` observer. It shows one line per order with its latest
-  status; when an order changes, its line updates and moves to the top instead of repeating old steps.
-- **Status bar:** the result of the last action, green for success and red for refused (e.g. a state's
-  `IllegalTransition` message).
+- **Header:** an orange-to-pink gradient with the logo, live counters, and a sun/moon button for dark mode.
+- **Customer tab:** a greeting card with a teal wallet strip (+ Top up, card only); category chips with
+  little food pictures; dish cards with hand-drawn illustrations and a round **+** button; your orders
+  with a progress tracker (Placed > Preparing > Ready > On the way > Delivered), which is the State
+  pattern made visible; notifications. On the right, the cart and checkout: delivery rules as radio
+  cards, payment methods as chips, a wallet slider for the split payment (Composite), and a pinned
+  **Place order** button with the total.
+- **Kitchen and Driver tabs:** boards with two columns each (New / Preparing, Ready / On the way). Each
+  order is a ticket card with its dishes or its address, and big buttons that call `next()` / `cancel()`.
+- **Admin tab:** stat cards, bar charts of revenue by payment method and orders by status, and a table
+  of every order with coloured status badges.
+- **How it works tab:** one card per pattern, saying which classes implement it and where to click.
+- **Live feed:** filled by the `GuiLiveFeed` observer, one line per order with its latest status on a
+  small timeline; a pulsing red dot shows it is live.
+- **Pop-up messages:** results slide in at the bottom right (green for success, red when something is
+  refused, e.g. a state's `IllegalTransition` message) and fade out after a few seconds.
 
-Every pattern label in the window (blue text such as *Factory Method* next to "Menu") marks the pattern
-that section demonstrates. Screenshots are in [docs/screenshots/](docs/screenshots/).
+The window's code lives in `src/gui/`: `Theme` (colours and the built-in Poppins font), `Widgets`
+(cards, pills, gradient buttons, icons, the order tracker), `DishArt` (the food illustrations), and
+`GuiApp` split over `GuiApp.cpp`, `GuiCustomerTab.cpp` and `GuiStaffTabs.cpp`. None of it is needed by the
+pattern classes. Screenshots are in [docs/screenshots/](docs/screenshots/).
 
 ---
 

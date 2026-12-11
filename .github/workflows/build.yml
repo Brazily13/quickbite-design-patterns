@@ -11,7 +11,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        # macOS is built and tested on the developer's Mac; GitHub's macOS runners are not available
+        # to this private repository's plan, so they would only ever wait and get cancelled.
+        os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
 
     steps:

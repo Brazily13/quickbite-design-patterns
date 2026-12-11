@@ -112,12 +112,25 @@ if(QUICKBITE_BUILD_GUI)
         target_compile_definitions(imgui PUBLIC GL_SILENCE_DEPRECATION)
     endif()
 
+    # The Poppins font, built into the program (SIL Open Font License, see third_party/fonts).
+    add_library(quickbite_fonts STATIC
+        third_party/fonts/poppins_regular.cpp
+        third_party/fonts/poppins_semibold.cpp
+        third_party/fonts/poppins_bold.cpp
+    )
+    target_include_directories(quickbite_fonts PUBLIC third_party/fonts)
+
     add_executable(quickbite_gui
         src/gui/main.cpp
+        src/gui/Theme.cpp
+        src/gui/Widgets.cpp
+        src/gui/DishArt.cpp
         src/gui/GuiApp.cpp
+        src/gui/GuiCustomerTab.cpp
+        src/gui/GuiStaffTabs.cpp
         src/gui/GuiLiveFeed.cpp
     )
-    target_link_libraries(quickbite_gui PRIVATE quickbite_core imgui)
+    target_link_libraries(quickbite_gui PRIVATE quickbite_core imgui quickbite_fonts)
     quickbite_warnings(quickbite_gui)
 
     if(WIN32)

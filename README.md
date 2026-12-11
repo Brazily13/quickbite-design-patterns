@@ -3,15 +3,18 @@
 A C++17 application for the Software Design Patterns course project. It comes in two versions that
 share the same pattern code:
 
-- **Window version** (`quickbite_gui`), built with [Dear ImGui](https://github.com/ocornut/imgui).
-  Tabs for Customer, Kitchen, Driver and Admin, plus a live feed of order updates.
+- **Window version** (`quickbite_gui`), built with [Dear ImGui](https://github.com/ocornut/imgui):
+  a warm, colourful app with dish illustrations, an order tracker, Kitchen and Driver boards, an Admin
+  dashboard, a live feed and a dark mode.
 - **Console version** (`quickbite`), with numbered text menus.
 
 Patterns used: **Factory Method, Singleton, Decorator, Composite, State, Observer, Strategy**.
 Design notes are in [DESIGN.md](DESIGN.md). UML diagrams (a full class diagram, one per pattern, and
 the order state machine) are in [docs/uml/](docs/uml/README.md).
 
-![QuickBite window: menu, cart and checkout with a split payment](docs/screenshots/1-customer-checkout.png)
+![QuickBite window: menu, cart and checkout](docs/screenshots/1-customer.png)
+
+![QuickBite kitchen board in dark mode](docs/screenshots/3-kitchen-dark.png)
 
 More screenshots are in [docs/screenshots/](docs/screenshots/).
 
@@ -23,44 +26,67 @@ More screenshots are in [docs/screenshots/](docs/screenshots/).
 
 ## Run on Windows
 
-### 1. Install the tools (once)
+Follow the steps in order. You only do Steps 1 and 2 once; after that, running the app is Step 4.
 
-1. Download **Visual Studio 2022 Community** (free) from
-   [visualstudio.microsoft.com](https://visualstudio.microsoft.com/downloads/).
-2. In the installer, tick **Desktop development with C++** and click **Install**. This gives you the
-   C++ compiler, CMake and the debugger. It is a large download, so start it early.
+### Step 1: Install Visual Studio 2022 (once, about 30 minutes)
 
-Nothing else is needed: Dear ImGui and GLFW are already inside the project, in `third_party/`.
+1. Open <https://visualstudio.microsoft.com/downloads/> and click **Free download** under **Community 2022**.
+2. Open the downloaded file (`VisualStudioSetup.exe`) and click **Continue**.
+3. On the **Workloads** tab, tick **Desktop development with C++**.
+   - On the right, under *Installation details*, make sure **C++ CMake tools for Windows** is ticked.
+     It is ticked by default.
+4. Click **Install** (bottom right). It downloads several GB, so use a good connection.
+5. When it finishes, restart the PC if it asks you to.
 
-### 2. Get the code
+That is everything. The two libraries the window needs (Dear ImGui and GLFW) and the font are already
+inside the project, so there is nothing else to install.
 
-The repository is private, so the owner must first add you as a collaborator
-(on GitHub: *Settings → Collaborators*). Then either:
+### Step 2: Download QuickBite (once)
 
-- On the repository page click **Code → Download ZIP**, and extract the ZIP (for example into `Documents\quickbite`), or
-- With Git: `git clone https://github.com/Brazily13/quickbite-design-patterns.git`
+The repository is private, so the owner must add you first: on GitHub, **Settings → Collaborators → Add people**.
+Then:
 
-### 3a. Run it in Visual Studio 2022 (easiest)
+1. Sign in to GitHub and open <https://github.com/Brazily13/quickbite-design-patterns>.
+2. Click the green **<> Code** button, then **Download ZIP**.
+3. Open your **Downloads** folder, right-click `quickbite-design-patterns-main.zip`, choose
+   **Extract All…**, pick a place such as **Documents**, and click **Extract**.
 
-1. Start Visual Studio and choose **Open a local folder**. Pick the folder that contains `CMakeLists.txt`.
-2. Wait until the **Output** window says *CMake generation finished* (about a minute the first time).
-3. In the toolbar, open the dropdown next to the green ▶ (*Select Startup Item*) and pick
-   **quickbite_gui.exe** for the window version or **quickbite.exe** for the console version.
-4. Press **Ctrl+F5** to run, or **F5** to run with the debugger (breakpoints work).
+You now have a folder called `quickbite-design-patterns-main` that contains `CMakeLists.txt`.
 
-The programs are built into `out\build\x64-Debug\bin\`.
+### Step 3: Open the project in Visual Studio
 
-### 3b. Or run it in VS Code
+1. Start **Visual Studio 2022**.
+2. In the start window, click **Open a local folder** (on the right).
+3. Select the `quickbite-design-patterns-main` folder (the one with `CMakeLists.txt` inside) and click
+   **Select Folder**.
+4. Wait. Visual Studio reads the project with CMake. Watch the **Output** panel at the bottom: it is
+   ready when it says **CMake generation finished**. The first time takes about a minute.
 
-1. Besides Visual Studio 2022 (or the smaller *Build Tools for Visual Studio 2022*) with the C++ workload,
-   install **CMake** from [cmake.org](https://cmake.org/download/) and tick **Add CMake to the system PATH**.
-2. Open the folder in VS Code and install the recommended extensions when asked (*C/C++* and *CMake Tools*).
-3. Open **Run and Debug** (Ctrl+Shift+D), pick **QuickBite: window version (Windows)** or
-   **QuickBite: console version (Windows)**, and press **F5**. The first run builds everything.
+### Step 4: Run the window version
 
-### 3c. Or use the command line
+1. In the toolbar at the top, find the dropdown next to the green ▶ button (it says *Select Startup Item*).
+2. Choose **quickbite_gui.exe**.
+3. Press **Ctrl+F5** (*Debug → Start Without Debugging*).
+4. The first time, Visual Studio compiles everything (one or two minutes, progress in the **Output** panel).
+   Then the QuickBite window opens.
 
-Open **Developer PowerShell for VS 2022** from the Start menu, go to the project folder, then:
+To close it, close the window. To run it again later, just press **Ctrl+F5** again: Visual Studio only
+recompiles what changed.
+
+### Step 5: Run the console version (optional)
+
+1. In the same dropdown, choose **quickbite.exe**.
+2. Press **Ctrl+F5**. A black console window opens. Type the number of a menu option and press **Enter**.
+
+### Other ways to run it on Windows
+
+**VS Code.** Besides Step 1 (Visual Studio 2022, or the smaller *Build Tools for Visual Studio 2022*, with
+the C++ workload), install **CMake** from <https://cmake.org/download/> and tick **Add CMake to the system
+PATH**. Open the folder in VS Code, install the recommended extensions when asked (*C/C++* and *CMake Tools*),
+open **Run and Debug** (Ctrl+Shift+D), choose **QuickBite: window version (Windows)**, and press **F5**.
+
+**Command line.** Open **Developer PowerShell for VS 2022** from the Start menu, go to the project folder,
+and run:
 
 ```powershell
 cmake -S . -B build
@@ -68,20 +94,22 @@ cmake --build build --config Release
 .\build\bin\quickbite_gui.exe
 ```
 
-The console version is `.\build\bin\quickbite.exe`. The `.exe` files carry their own C++ runtime,
-so you can copy them to another Windows PC (for example the lab PC) and run them there.
+The console version is `.\build\bin\quickbite.exe`. These `.exe` files carry their own C++ runtime and
+font, so you can copy them to another Windows PC (for example a lab PC) and double-click them there.
 
 ### Windows troubleshooting
 
 | Problem | Fix |
 |---------|-----|
-| `'cmake' is not recognized` | Use **Developer PowerShell for VS 2022**, or reinstall CMake with *Add to PATH* ticked. |
-| *No CMAKE_CXX_COMPILER could be found* or *could not find any instance of Visual Studio* | In the Visual Studio Installer, click **Modify** and tick **Desktop development with C++**. |
+| *Open a local folder* is missing | It is on Visual Studio's start window. If you're past it, use **File → Open → Folder…**. |
+| The ▶ dropdown has no `quickbite_gui.exe` | CMake hasn't finished. Wait for *CMake generation finished* in **Output**, or use **Project → Delete Cache and Reconfigure**. |
+| *No CMAKE_CXX_COMPILER could be found* or *could not find any instance of Visual Studio* | Open the **Visual Studio Installer**, click **Modify**, and tick **Desktop development with C++**. |
+| `'cmake' is not recognized` (command line) | Use **Developer PowerShell for VS 2022**, or reinstall CMake with *Add to PATH* ticked. |
 | The window version prints *Could not open a window* | Update the graphics driver. In a virtual machine, turn on 3D acceleration. The console version always works. |
 | The console shows codes like `[32m` instead of colours | Use Windows Terminal, or run `quickbite.exe --no-color`. |
 | *Windows protected your PC* when opening an `.exe` copied from another PC | Click **More info → Run anyway**. |
 
-Every push to GitHub is built and tested on Windows, macOS and Linux by GitHub Actions (the **Actions** tab).
+Every push to GitHub is built and tested on Windows and Linux by GitHub Actions (the **Actions** tab).
 
 ---
 
@@ -145,7 +173,7 @@ To skip the window version and its OpenGL dependency, configure with `-DQUICKBIT
 | Wallet | Paid from the customer's wallet balance. Fails if the balance is too low. |
 | **Wallet + cash/card** | Choose how much to take from the wallet; the rest is paid in cash or by card. If the card part fails, the wallet part is given back automatically. (**Composite** pattern) |
 
-**Wallet top-up is by card only.** In the window, click **Top up** next to the wallet balance; in the
+**Wallet top-up is by card only.** In the window, tap **+ Top up** in the wallet strip; in the
 console, it is option 7 of the customer menu. A top-up is 10.00 to 5,000.00 and the customer gets a
 notification. New customers start with an empty wallet and can top it up by card when they sign up.
 
@@ -169,9 +197,9 @@ src/
 │                  SplitPayment (Composite), WalletTopUpService
 ├── delivery/      DeliveryFeeStrategy + 3 fee rules (Strategy)
 ├── console/       console screens + LiveFeedObserver + main.cpp
-└── gui/           GuiApp, GuiLiveFeed + main.cpp
+└── gui/           the window: GuiApp (3 files), Theme, Widgets, DishArt, GuiLiveFeed + main.cpp
 tests/             recorded console sessions + run-console-tests.sh
-third_party/       Dear ImGui 1.93.1 (MIT) and GLFW 3.5.1 (zlib), with their licences
+third_party/       Dear ImGui 1.93.1 (MIT), GLFW 3.5.1 (zlib) and the Poppins font (OFL), with their licences
 docs/              UML diagrams and screenshots
 ```
 
@@ -195,23 +223,27 @@ Seeded data: Sara has an order in the kitchen and Omar has one waiting for a dri
 and one cancelled order. Ahmed has no orders yet (wallet 150), so the demo uses him. The
 **How it works** tab lists where each pattern appears, which helps during the presentation.
 
-1. **Factory Method.** In the Customer tab, open the *Main Courses* menu tab and click **Add...** next to Classic Burger.
-2. **Decorator.** In the popup, click Extra Cheese, then Bacon, then Large Size. The price and the
-   *decorator chain* update with every click. Click **Add to cart**.
-3. **Strategy.** Under Checkout, switch between the three delivery rules and watch the total change.
-   Pay with **Wallet** and click **Place order**: the total is more than Ahmed's 150, so it fails.
-4. **Composite.** Choose **Wallet + cash/card**: 150 comes from the wallet and the rest is shown. Pick
-   **Card** for the rest, type `1234`, and click **Place order**. The card fails and the status bar
-   shows the 150 going back to the wallet. Switch the rest to **Cash** and place the order: *My orders*
-   shows it paid by "Wallet + Cash". Then click **Top up** and add 100 with card `4242 4242 4242 4242`.
+1. **Factory Method.** In the Customer tab, pick the *Main Courses* chip and tap the round **+** on Classic Burger.
+2. **Decorator.** In the *Make it yours* dialog, tap **+ Extra Cheese**, **+ Bacon** and **+ Large Size**. The
+   price and the *decorator chain* update with every tap. Tap **Add to cart**.
+3. **Strategy.** In the cart panel, switch between the three delivery rules and watch the total change.
+   Choose **Wallet** and tap **Place order**: the total is more than Ahmed's 150, so it is refused.
+4. **Composite.** Choose **Wallet + cash/card**. Drag the slider to choose how much comes from the wallet,
+   pick **Card** for the rest, type `1234`, and tap **Place order**: the card fails and the pop-up message
+   shows the wallet part being given back. Switch the rest to **Cash** and place the order; *Your orders*
+   shows it paid by "Wallet + Cash". Then tap **+ Top up** in the wallet strip and add 100 with card
+   `4242 4242 4242 4242`.
 5. **Singleton + Observer.** The order appears in the Live feed. Open the **Kitchen** tab: the order is
-   already in the queue (same `OrderManager`, list kept by `KitchenDisplay`).
-6. **State.** Click **Start preparing**, then **Cancel** on that order: the state refuses and the
-   status bar explains why. Click **Mark ready**. In the **Driver** tab, click **Pick up**, then **Mark delivered**.
-7. **Observer.** Back in the Customer tab, Notifications shows every step, including the top-up.
-   **Admin** shows the new revenue.
+   already on the board (same `OrderManager`, list kept by `KitchenDisplay`).
+6. **State.** Tap **Start preparing**, then **Cancel** on that ticket: the state refuses, and the red
+   pop-up says why. Tap **Mark ready**. In the **Driver** tab, tap **Pick up**, then **Mark delivered**.
+   Back in the Customer tab, the order's tracker has moved all the way to *Delivered*.
+7. **Observer.** Notifications shows every step, including the top-up. **Admin** shows the new revenue
+   in the charts.
 
-**+ New customer** (next to the customer picker) signs up a new customer and selects them straight away.
+Tip: the moon button in the header switches to dark mode.
+
+**+ New customer** (in the greeting card) signs up a new customer and selects them straight away.
 The console version runs the same demo through its numbered menus.
 
 ## Easy extensions to mention in the presentation

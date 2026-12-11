@@ -10,6 +10,7 @@
 #include <GLFW/glfw3.h>   // also brings in the system OpenGL header
 
 #include "gui/GuiApp.h"
+#include "gui/Theme.h"
 
 static void onGlfwError(int error, const char* description) {
     std::fprintf(stderr, "GLFW error %d: %s\n", error, description);
@@ -36,14 +37,14 @@ int main(int, char**) {
 
     // On Windows/Linux, scale everything for high-DPI screens (macOS handles this by itself).
     float scale = ImGui_ImplGlfw_GetContentScaleForMonitor(glfwGetPrimaryMonitor());
-    GLFWwindow* window = glfwCreateWindow(static_cast<int>(1360 * scale), static_cast<int>(860 * scale),
+    GLFWwindow* window = glfwCreateWindow(static_cast<int>(1440 * scale), static_cast<int>(900 * scale),
                                           "QuickBite - Food Ordering & Delivery", nullptr, nullptr);
     if (window == nullptr) {
         std::fprintf(stderr, "Could not open a window. Does this computer support OpenGL 3?\n");
         glfwTerminate();
         return 1;
     }
-    glfwSetWindowSizeLimits(window, static_cast<int>(1100 * scale), static_cast<int>(680 * scale),
+    glfwSetWindowSizeLimits(window, static_cast<int>(1240 * scale), static_cast<int>(720 * scale),
                             GLFW_DONT_CARE, GLFW_DONT_CARE);
     glfwMakeContextCurrent(window);
     glfwSwapInterval(1);   // vsync
@@ -54,11 +55,10 @@ int main(int, char**) {
     io.IniFilename = nullptr;   // the layout is fixed, so don't write an imgui.ini file
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 
-    quickbite::gui::GuiApp::applyStyle();
+    quickbite::gui::GuiApp::setUpStyle();   // Poppins fonts, rounded shapes, light theme
     ImGuiStyle& style = ImGui::GetStyle();
     style.ScaleAllSizes(scale);
     style.FontScaleDpi = scale;
-    io.Fonts->AddFontDefaultVector();   // built-in scalable font: sharp at any size
 
     ImGui_ImplGlfw_InitForOpenGL(window, true);
     ImGui_ImplOpenGL3_Init(glslVersion);
@@ -66,7 +66,7 @@ int main(int, char**) {
     {
         quickbite::gui::GuiApp app;
         while (!glfwWindowShouldClose(window)) {
-            glfwWaitEventsTimeout(0.05);   // sleep while nothing happens, wake on any input
+            glfwWaitEventsTimeout(1.0 / 30.0);   // ~30 frames a second for the animations, less CPU when idle
             if (glfwGetWindowAttrib(window, GLFW_ICONIFIED) != 0) {
                 ImGui_ImplGlfw_Sleep(10);
                 continue;
@@ -82,7 +82,8 @@ int main(int, char**) {
             int height = 0;
             glfwGetFramebufferSize(window, &width, &height);
             glViewport(0, 0, width, height);
-            glClearColor(0.105f, 0.105f, 0.125f, 1.0f);
+            const ImVec4& background = quickbite::gui::Theme::colors().background;
+            glClearColor(background.x, background.y, background.z, 1.0f);
             glClear(GL_COLOR_BUFFER_BIT);
             ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
             glfwSwapBuffers(window);
