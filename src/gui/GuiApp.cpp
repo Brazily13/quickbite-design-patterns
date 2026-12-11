@@ -346,7 +346,7 @@ void GuiApp::drawLiveFeed() {
     text("Live feed");
     ImGui::PopFont();
     coloredText(PATTERN, "Observer: GuiLiveFeed");
-    mutedWrapped("Every order status change appears here the moment it happens.");
+    mutedWrapped("The latest status of each order. When an order changes, its line updates and moves to the top.");
     ImGui::Separator();
     ImGui::Spacing();
 

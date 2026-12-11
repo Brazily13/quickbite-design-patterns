@@ -471,7 +471,8 @@ is also the code that handles its click).
   per order that calls `next()` and a *Cancel* button that the state may refuse.
 - **Admin tab:** `SalesReport` numbers as cards, revenue by payment method, and every order.
 - **How it works tab:** where each pattern appears in the window (a guide for the presentation).
-- **Live feed panel:** filled by the `GuiLiveFeed` observer.
+- **Live feed panel:** filled by the `GuiLiveFeed` observer. It shows one line per order with its latest
+  status; when an order changes, its line updates and moves to the top instead of repeating old steps.
 - **Status bar:** the result of the last action, green for success and red for refused (e.g. a state's
   `IllegalTransition` message).
 
