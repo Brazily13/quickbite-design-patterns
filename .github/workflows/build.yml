@@ -1,0 +1,51 @@
+name: Build and test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install window-system packages (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev wayland-protocols
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Console tests (output must match the original Java version)
+        shell: bash
+        run: |
+          if [ -f build/bin/quickbite.exe ]; then app=build/bin/quickbite.exe; else app=build/bin/quickbite; fi
+          tests/run-console-tests.sh "$app"
+
+      - name: Collect the programs
+        shell: bash
+        run: |
+          mkdir dist
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            cp build/bin/quickbite_gui.exe build/bin/quickbite.exe dist/
+          else
+            cp build/bin/quickbite_gui build/bin/quickbite dist/
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quickbite-${{ runner.os }}
+          path: dist/

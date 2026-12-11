@@ -1,0 +1,24 @@
+{
+    "files.associations": {
+        "*.h": "cpp"
+    },
+
+    "C_Cpp.default.cppStandard": "c++17",
+    "C_Cpp.default.compileCommands": "${workspaceFolder}/build/compile_commands.json",
+    "C_Cpp.default.includePath": [
+        "${workspaceFolder}/src",
+        "${workspaceFolder}/third_party/imgui",
+        "${workspaceFolder}/third_party/imgui/backends",
+        "${workspaceFolder}/third_party/glfw/include"
+    ],
+    "C_Cpp.debugShortcut": false,
+
+    "cmake.buildDirectory": "${workspaceFolder}/build/cmake-tools",
+    "cmake.configureOnOpen": false,
+
+    "code-runner.runInTerminal": true,
+    "code-runner.saveFileBeforeRun": true,
+    "code-runner.executorMap": {
+        "cpp": "case $dir in */src/console/*) cd \"$workspaceRoot\" && cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug > /dev/null && cmake --build build --config Debug --parallel && ./build/bin/quickbite ;; */src/*) cd \"$workspaceRoot\" && cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug > /dev/null && cmake --build build --config Debug --parallel && ./build/bin/quickbite_gui ;; *) cd $dir && g++ $fileName -o $fileNameWithoutExt && $dir$fileNameWithoutExt ;; esac"
+    }
+}

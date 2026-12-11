@@ -3,26 +3,27 @@
 title Singleton — one shared OrderManager
 
 class OrderManager <<Singleton>> {
-  - {static} instance : OrderManager
-  - orders : List<Order>
-  - nextId : int
-  - customerNotifier : CustomerNotifier
-  - kitchenDisplay : KitchenDisplay
-  - driverDispatcher : DriverDispatcher
-  - salesReport : SalesReport
-  - extraObservers : List<OrderObserver>
+  - orders_ : vector<unique_ptr<Order>>
+  - nextId_ : int
+  - customerNotifier_ : CustomerNotifier
+  - kitchenDisplay_ : KitchenDisplay
+  - driverDispatcher_ : DriverDispatcher
+  - salesReport_ : SalesReport
+  - extraObservers_ : vector<shared_ptr<OrderObserver>>
   --
   - OrderManager()
-  + {static} getInstance() : OrderManager
-  + placeOrder(order : Order) : Order
-  + addGlobalObserver(observer : OrderObserver) : void
-  + findById(id : int) : Order
-  + getAllOrders() : List<Order>
-  + getOrdersFor(customer : Customer) : List<Order>
+  + OrderManager(other : const OrderManager&) = delete
+  + operator=(other : const OrderManager&) = delete
+  + {static} getInstance() : OrderManager&
+  + placeOrder(order : unique_ptr<Order>) : Order&
+  + addGlobalObserver(observer : shared_ptr<OrderObserver>) : void
+  + findById(id : int) : Order*
+  + getAllOrders() : vector<Order*>
+  + getOrdersFor(customer : const Customer&) : vector<Order*>
   + countActive() : int
-  + getKitchenDisplay() : KitchenDisplay
-  + getDriverDispatcher() : DriverDispatcher
-  + getSalesReport() : SalesReport
+  + getKitchenDisplay() : KitchenDisplay&
+  + getDriverDispatcher() : DriverDispatcher&
+  + getSalesReport() : SalesReport&
 }
 
 class Order
@@ -30,21 +31,25 @@ class CustomerScreen
 class KitchenScreen
 class DriverScreen
 class AdminScreen
+class GuiApp
 class SeedData
 
-OrderManager --> "1" OrderManager : instance
-OrderManager "1" o-- "0..*" Order : orders
+OrderManager "1" *-- "0..*" Order : orders_
 
 CustomerScreen ..> OrderManager : getInstance()
 KitchenScreen ..> OrderManager : getInstance()
 DriverScreen ..> OrderManager : getInstance()
 AdminScreen ..> OrderManager : getInstance()
+GuiApp ..> OrderManager : getInstance()
 SeedData ..> OrderManager : getInstance()
 
 note left of OrderManager
-  Private constructor + static getInstance():
-  every screen gets the SAME object, so an order
-  placed by a customer is instantly visible to
-  the kitchen, driver and admin.
+  Private constructor, deleted copy, and
+  getInstance() { static OrderManager instance;
+                  return instance; }
+  The static local is created once, on first use
+  (thread-safe since C++11), so every screen gets
+  the SAME object: an order placed by a customer is
+  instantly visible to the kitchen, driver and admin.
 end note
 @enduml

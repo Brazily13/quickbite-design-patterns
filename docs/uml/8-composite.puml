@@ -1,0 +1,82 @@
+@startuml 8-composite
+!include style.iuml
+title Composite — split payment (part wallet, the rest by cash or card)
+
+interface PaymentStrategy <<Component>> {
+  + pay(amount : double) : PaymentResult
+  + refund(amount : double) : PaymentResult
+  + getMethodName() : string
+}
+
+class CashOnDelivery <<Leaf>> {
+  + pay(amount : double) : PaymentResult
+  + refund(amount : double) : PaymentResult
+}
+class CardPayment <<Leaf>> {
+  - digits_ : string
+  + pay(amount : double) : PaymentResult
+  + refund(amount : double) : PaymentResult
+  + getMaskedNumber() : string
+}
+class WalletPayment <<Leaf>> {
+  - customer_ : Customer&
+  + pay(amount : double) : PaymentResult
+  + refund(amount : double) : PaymentResult
+}
+
+class SplitPayment <<Composite>> {
+  - fixedParts_ : vector<Share>
+  - rest_ : shared_ptr<PaymentStrategy>
+  - paid_ : vector<Share>
+  + addPart(part : shared_ptr<PaymentStrategy>, amount : double) : void
+  + setRest(rest : shared_ptr<PaymentStrategy>) : void
+  + pay(amount : double) : PaymentResult
+  + refund(amount : double) : PaymentResult
+  + getMethodName() : string
+}
+
+class CheckoutService <<Client>> {
+  + checkout(order : Order&) : PaymentResult
+}
+
+class WalletTopUpService {
+  + {static} MIN_AMOUNT : double = 10.00
+  + {static} MAX_AMOUNT : double = 5000.00
+  + topUp(customer : Customer&, card : CardPayment&, amount : double) : PaymentResult
+}
+class Customer {
+  - walletBalance_ : double
+  + deductFromWallet(amount : double) : bool
+  + addToWallet(amount : double) : void
+}
+
+PaymentStrategy <|.. CashOnDelivery
+PaymentStrategy <|.. CardPayment
+PaymentStrategy <|.. WalletPayment
+PaymentStrategy <|.. SplitPayment
+SplitPayment o--> "1..*" PaymentStrategy : parts
+CheckoutService o--> "1" PaymentStrategy : paymentStrategy_
+WalletPayment --> Customer
+WalletTopUpService ..> CardPayment : charges (card only)
+WalletTopUpService ..> Customer : addToWallet()
+
+note right of SplitPayment
+  pay(total):
+    1. each fixed part pays its share (e.g. wallet 100.00)
+    2. rest_ pays total - fixed shares (e.g. cash 85.00)
+    3. if a part fails, the parts already charged
+       are refunded, then the failure is returned
+  getMethodName() = "Wallet + Cash"
+  Parts can be leaves or other SplitPayments.
+end note
+
+note bottom of CheckoutService
+  CheckoutService did not change:
+  a SplitPayment is "just another PaymentStrategy".
+end note
+
+note bottom of WalletTopUpService
+  Card only: the parameter type is CardPayment,
+  so cash or the wallet cannot be passed in.
+end note
+@enduml

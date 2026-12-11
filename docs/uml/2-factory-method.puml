@@ -3,44 +3,44 @@
 title Factory Method — creating menu items
 
 interface MenuItem <<Product>> {
-  + getName() : String
-  + getDescription() : String
+  + getName() : string
+  + getDescription() : string
   + getPrice() : double
 }
 
 abstract class BaseMenuItem {
-  - name : String
-  - price : double
-  # BaseMenuItem(name : String, price : double)
-  + getName() : String
-  + getDescription() : String
+  - name_ : string
+  - price_ : double
+  # BaseMenuItem(name : string, price : double)
+  + getName() : string
+  + getDescription() : string
   + getPrice() : double
 }
 
 abstract class MenuCategoryFactory <<Creator>> {
-  # {abstract} createItem(code : String) : MenuItem
-  + {abstract} getCategoryName() : String
-  + {abstract} getItemCodes() : List<String>
-  + {abstract} getAddOns() : List<AddOn>
-  + orderItem(code : String) : MenuItem
-  + getMenu() : Map<String, MenuItem>
+  # {abstract} createItem(code : string) : MenuItemPtr
+  + {abstract} getCategoryName() : string
+  + {abstract} getItemCodes() : vector<string>
+  + {abstract} getAddOns() : vector<AddOn>
+  + orderItem(code : string) : MenuItemPtr
+  + getMenu() : vector<pair<string, MenuItemPtr>>
 }
 
 class MainCourseFactory <<ConcreteCreator>> {
-  # createItem(code : String) : MenuItem
-  + getAddOns() : List<AddOn>
+  # createItem(code : string) : MenuItemPtr
+  + getAddOns() : vector<AddOn>
 }
 class SideFactory <<ConcreteCreator>> {
-  # createItem(code : String) : MenuItem
-  + getAddOns() : List<AddOn>
+  # createItem(code : string) : MenuItemPtr
+  + getAddOns() : vector<AddOn>
 }
 class DrinkFactory <<ConcreteCreator>> {
-  # createItem(code : String) : MenuItem
-  + getAddOns() : List<AddOn>
+  # createItem(code : string) : MenuItemPtr
+  + getAddOns() : vector<AddOn>
 }
 class DessertFactory <<ConcreteCreator>> {
-  # createItem(code : String) : MenuItem
-  + getAddOns() : List<AddOn>
+  # createItem(code : string) : MenuItemPtr
+  + getAddOns() : vector<AddOn>
 }
 
 package "Concrete Products  (all 13 extend BaseMenuItem)" <<Rectangle>> {
@@ -59,7 +59,7 @@ package "Concrete Products  (all 13 extend BaseMenuItem)" <<Rectangle>> {
   class Cheesecake
 }
 
-class CustomerScreen <<Client>>
+class "CustomerScreen / GuiApp" as Client <<Client>>
 
 MenuItem <|.. BaseMenuItem
 
@@ -83,12 +83,13 @@ DrinkFactory ..> Water : <<create>>
 DessertFactory ..> ChocolateCake : <<create>>
 DessertFactory ..> Cheesecake : <<create>>
 
-CustomerScreen --> "4" MenuCategoryFactory : categories
-CustomerScreen ..> MenuItem
+Client --> "4" MenuCategoryFactory : categories
+Client ..> MenuItem
 
 note right of MenuCategoryFactory
   orderItem(code) calls the factory method
   createItem(code), then validates the result.
-  The client never writes "new ClassicBurger()".
+  The client never writes make_shared<ClassicBurger>().
+  MenuItemPtr = shared_ptr<const MenuItem>
 end note
 @enduml

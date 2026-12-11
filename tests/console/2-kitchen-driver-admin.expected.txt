@@ -1,0 +1,191 @@
+
++======================================================+
+|                  Q U I C K B I T E                   |
+|           Food Ordering & Delivery System            |
++======================================================+
+  1) Customer
+  2) Kitchen
+  3) Driver
+  4) Admin / Reports
+  0) Exit
+  ----------------------------------------------------
+  Select > 
++------------------- KITCHEN QUEUE --------------------+
+  ID     CUSTOMER  STATUS
+  #1004  Sara      PREPARING
+       - Margherita Pizza + Extra Cheese (Large)
+       - Soda
+  ----------------------------------------------------
+  1) Advance order (start preparing / mark ready)
+  2) Cancel order
+  0) Back
+  Select >   Order id >   [live] Order #1004 (Sara) is now READY_FOR_PICKUP
+  [OK] #1004: PREPARING -> READY_FOR_PICKUP
+
++------------------- KITCHEN QUEUE --------------------+
+  (no orders in the queue)
+  ----------------------------------------------------
+  1) Advance order (start preparing / mark ready)
+  2) Cancel order
+  0) Back
+  Select >   Order id >   [X] That order is not in the kitchen queue.
+
++------------------- KITCHEN QUEUE --------------------+
+  (no orders in the queue)
+  ----------------------------------------------------
+  1) Advance order (start preparing / mark ready)
+  2) Cancel order
+  0) Back
+  Select >   Order id >   [X] Cannot cancel order #1004: the food is ready and waiting for a driver.
+
++------------------- KITCHEN QUEUE --------------------+
+  (no orders in the queue)
+  ----------------------------------------------------
+  1) Advance order (start preparing / mark ready)
+  2) Cancel order
+  0) Back
+  Select >   Order id >   [X] Cannot cancel order #1001: it was already delivered.
+
++------------------- KITCHEN QUEUE --------------------+
+  (no orders in the queue)
+  ----------------------------------------------------
+  1) Advance order (start preparing / mark ready)
+  2) Cancel order
+  0) Back
+  Select >   Order id >   [X] No order #5555.
+
++------------------- KITCHEN QUEUE --------------------+
+  (no orders in the queue)
+  ----------------------------------------------------
+  1) Advance order (start preparing / mark ready)
+  2) Cancel order
+  0) Back
+  Select >   Order id >   [X] Cannot cancel order #1003: the food is ready and waiting for a driver.
+
++------------------- KITCHEN QUEUE --------------------+
+  (no orders in the queue)
+  ----------------------------------------------------
+  1) Advance order (start preparing / mark ready)
+  2) Cancel order
+  0) Back
+  Select > 
++======================================================+
+|                  Q U I C K B I T E                   |
+|           Food Ordering & Delivery System            |
++======================================================+
+  1) Customer
+  2) Kitchen
+  3) Driver
+  4) Admin / Reports
+  0) Exit
+  ----------------------------------------------------
+  Select > 
++------------------ DRIVER: PICKUPS -------------------+
+  ID     CUSTOMER  STATUS
+  #1003  Omar      READY_FOR_PICKUP
+       88 Corniche Rd. (9.0 km)  -  163.00  Cash
+  #1004  Sara      READY_FOR_PICKUP
+       5 Tahrir Sq. (2.0 km)  -  197.50  Wallet
+  ----------------------------------------------------
+  1) Advance order (pick up / mark delivered)
+  0) Back
+  Select >   Order id >   [live] Order #1003 (Omar) is now OUT_FOR_DELIVERY
+  [OK] #1003: READY_FOR_PICKUP -> OUT_FOR_DELIVERY
+
++------------------ DRIVER: PICKUPS -------------------+
+  ID     CUSTOMER  STATUS
+  #1003  Omar      OUT_FOR_DELIVERY
+       88 Corniche Rd. (9.0 km)  -  163.00  Cash
+  #1004  Sara      READY_FOR_PICKUP
+       5 Tahrir Sq. (2.0 km)  -  197.50  Wallet
+  ----------------------------------------------------
+  1) Advance order (pick up / mark delivered)
+  0) Back
+  Select >   Order id >   [live] Order #1003 (Omar) is now DELIVERED
+  [OK] #1003: OUT_FOR_DELIVERY -> DELIVERED
+
++------------------ DRIVER: PICKUPS -------------------+
+  ID     CUSTOMER  STATUS
+  #1004  Sara      READY_FOR_PICKUP
+       5 Tahrir Sq. (2.0 km)  -  197.50  Wallet
+  ----------------------------------------------------
+  1) Advance order (pick up / mark delivered)
+  0) Back
+  Select >   Order id >   [live] Order #1004 (Sara) is now OUT_FOR_DELIVERY
+  [OK] #1004: READY_FOR_PICKUP -> OUT_FOR_DELIVERY
+
++------------------ DRIVER: PICKUPS -------------------+
+  ID     CUSTOMER  STATUS
+  #1004  Sara      OUT_FOR_DELIVERY
+       5 Tahrir Sq. (2.0 km)  -  197.50  Wallet
+  ----------------------------------------------------
+  1) Advance order (pick up / mark delivered)
+  0) Back
+  Select >   Order id >   [live] Order #1004 (Sara) is now DELIVERED
+  [OK] #1004: OUT_FOR_DELIVERY -> DELIVERED
+
++------------------ DRIVER: PICKUPS -------------------+
+  (nothing to deliver right now)
+  ----------------------------------------------------
+  1) Advance order (pick up / mark delivered)
+  0) Back
+  Select >   Order id >   [X] That order is not on the pickup list.
+
++------------------ DRIVER: PICKUPS -------------------+
+  (nothing to deliver right now)
+  ----------------------------------------------------
+  1) Advance order (pick up / mark delivered)
+  0) Back
+  Select > 
++======================================================+
+|                  Q U I C K B I T E                   |
+|           Food Ordering & Delivery System            |
++======================================================+
+  1) Customer
+  2) Kitchen
+  3) Driver
+  4) Admin / Reports
+  0) Exit
+  ----------------------------------------------------
+  Select > 
++-------------------- ADMIN REPORT --------------------+
+  Orders: 4   Delivered: 3   Cancelled: 1   Active: 0
+  Revenue (delivered): 704.50
+  By payment: Card 344.00  Cash 163.00  Wallet 197.50  
+
++--------------------- ALL ORDERS ---------------------+
+  ID     CUSTOMER  STATUS        TOTAL  PAYMENT
+  #1001  Sara      DELIVERED    344.00  Card
+  #1002  Omar      CANCELLED     70.00  Cash
+  #1003  Omar      DELIVERED    163.00  Cash
+  #1004  Sara      DELIVERED    197.50  Wallet
+  Press Enter to continue > 
++======================================================+
+|                  Q U I C K B I T E                   |
+|           Food Ordering & Delivery System            |
++======================================================+
+  1) Customer
+  2) Kitchen
+  3) Driver
+  4) Admin / Reports
+  0) Exit
+  ----------------------------------------------------
+  Select > 
++------------------- KITCHEN QUEUE --------------------+
+  (no orders in the queue)
+  ----------------------------------------------------
+  1) Advance order (start preparing / mark ready)
+  2) Cancel order
+  0) Back
+  Select > 
++======================================================+
+|                  Q U I C K B I T E                   |
+|           Food Ordering & Delivery System            |
++======================================================+
+  1) Customer
+  2) Kitchen
+  3) Driver
+  4) Admin / Reports
+  0) Exit
+  ----------------------------------------------------
+  Select >   Goodbye!

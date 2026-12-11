@@ -1,85 +1,238 @@
 # QuickBite — Food Ordering & Delivery System
 
-A Java console app for the Software Design Patterns course project. Design notes are in [DESIGN.md](DESIGN.md).
-UML diagrams (full class diagram, one per pattern, and the order state machine) are in [docs/uml/](docs/uml/README.md).
+A C++17 application for the Software Design Patterns course project. It comes in two versions that
+share the same pattern code:
 
-Patterns used: **Factory Method, Singleton, Decorator, State, Observer, Strategy**.
+- **Window version** (`quickbite_gui`), built with [Dear ImGui](https://github.com/ocornut/imgui).
+  Tabs for Customer, Kitchen, Driver and Admin, plus a live feed of order updates.
+- **Console version** (`quickbite`), with numbered text menus.
 
-![Full class diagram](docs/uml/png/1-full-class-diagram.png)
+Patterns used: **Factory Method, Singleton, Decorator, Composite, State, Observer, Strategy**.
+Design notes are in [DESIGN.md](DESIGN.md). UML diagrams (a full class diagram, one per pattern, and
+the order state machine) are in [docs/uml/](docs/uml/README.md).
 
-Uses plain Java 8+ with no libraries.
+![QuickBite window: menu, cart and checkout with a split payment](docs/screenshots/1-customer-checkout.png)
 
-## Quick start (no compiling)
+More screenshots are in [docs/screenshots/](docs/screenshots/).
 
-1. Install Java 8 or newer, if you don't have it.
-2. Download **`quickbite.jar`** from the [latest release](../../releases/latest).
-3. In a terminal, from the folder you saved it in:
+**Contents:** [Run on Windows](#run-on-windows) · [Run on macOS / Linux](#run-on-macos) ·
+[VS Code](#vs-code-any-system) · [Paying and the wallet](#paying-and-the-wallet) ·
+[Project layout](#project-layout) · [Who owns what](#who-owns-what) · [Demo script](#demo-script-window-version-about-6-minutes)
 
-```bash
-java -jar quickbite.jar
-```
+---
 
-## Build the JAR yourself
+## Run on Windows
 
-Needs a JDK 9 or newer. Creates `build/quickbite.jar`:
+### 1. Install the tools (once)
 
-```bash
-./build-jar.sh
-```
+1. Download **Visual Studio 2022 Community** (free) from
+   [visualstudio.microsoft.com](https://visualstudio.microsoft.com/downloads/).
+2. In the installer, tick **Desktop development with C++** and click **Install**. This gives you the
+   C++ compiler, CMake and the debugger. It is a large download, so start it early.
 
-## Run from source
+Nothing else is needed: Dear ImGui and GLFW are already inside the project, in `third_party/`.
 
-**IntelliJ IDEA:** open the `sdp` folder → right-click `src` → *Mark Directory as → Sources Root* →
-open `src/com/quickbite/Main.java` → ▶ Run.
+### 2. Get the code
 
-**Terminal (macOS / Linux):**
+The repository is private, so the owner must first add you as a collaborator
+(on GitHub: *Settings → Collaborators*). Then either:
 
-```bash
-javac -d out $(find src -name "*.java")
-```
+- On the repository page click **Code → Download ZIP**, and extract the ZIP (for example into `Documents\quickbite`), or
+- With Git: `git clone https://github.com/Brazily13/quickbite-design-patterns.git`
 
-```bash
-java -cp out com.quickbite.Main
-```
+### 3a. Run it in Visual Studio 2022 (easiest)
 
-**Windows (PowerShell):**
+1. Start Visual Studio and choose **Open a local folder**. Pick the folder that contains `CMakeLists.txt`.
+2. Wait until the **Output** window says *CMake generation finished* (about a minute the first time).
+3. In the toolbar, open the dropdown next to the green ▶ (*Select Startup Item*) and pick
+   **quickbite_gui.exe** for the window version or **quickbite.exe** for the console version.
+4. Press **Ctrl+F5** to run, or **F5** to run with the debugger (breakpoints work).
+
+The programs are built into `out\build\x64-Debug\bin\`.
+
+### 3b. Or run it in VS Code
+
+1. Besides Visual Studio 2022 (or the smaller *Build Tools for Visual Studio 2022*) with the C++ workload,
+   install **CMake** from [cmake.org](https://cmake.org/download/) and tick **Add CMake to the system PATH**.
+2. Open the folder in VS Code and install the recommended extensions when asked (*C/C++* and *CMake Tools*).
+3. Open **Run and Debug** (Ctrl+Shift+D), pick **QuickBite: window version (Windows)** or
+   **QuickBite: console version (Windows)**, and press **F5**. The first run builds everything.
+
+### 3c. Or use the command line
+
+Open **Developer PowerShell for VS 2022** from the Start menu, go to the project folder, then:
 
 ```powershell
-javac -d out (Get-ChildItem -Recurse src -Filter *.java).FullName
-java -cp out com.quickbite.Main
+cmake -S . -B build
+cmake --build build --config Release
+.\build\bin\quickbite_gui.exe
 ```
 
-If you see codes like `[32m` instead of colors, run with `--no-color`.
+The console version is `.\build\bin\quickbite.exe`. The `.exe` files carry their own C++ runtime,
+so you can copy them to another Windows PC (for example the lab PC) and run them there.
+
+### Windows troubleshooting
+
+| Problem | Fix |
+|---------|-----|
+| `'cmake' is not recognized` | Use **Developer PowerShell for VS 2022**, or reinstall CMake with *Add to PATH* ticked. |
+| *No CMAKE_CXX_COMPILER could be found* or *could not find any instance of Visual Studio* | In the Visual Studio Installer, click **Modify** and tick **Desktop development with C++**. |
+| The window version prints *Could not open a window* | Update the graphics driver. In a virtual machine, turn on 3D acceleration. The console version always works. |
+| The console shows codes like `[32m` instead of colours | Use Windows Terminal, or run `quickbite.exe --no-color`. |
+| *Windows protected your PC* when opening an `.exe` copied from another PC | Click **More info → Run anyway**. |
+
+Every push to GitHub is built and tested on Windows, macOS and Linux by GitHub Actions (the **Actions** tab).
+
+---
+
+## Run on macOS
+
+Install the compiler with `xcode-select --install` and CMake from [cmake.org](https://cmake.org/download/). Then:
+
+```bash
+cmake -S . -B build
+```
+
+```bash
+cmake --build build -j 8
+```
+
+```bash
+./build/bin/quickbite_gui
+```
+
+```bash
+./build/bin/quickbite
+```
+
+### Linux (Ubuntu / Debian)
+
+```bash
+sudo apt install build-essential cmake libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev wayland-protocols
+```
+
+Then use the same `cmake` commands as on macOS.
+
+## VS Code (any system)
+
+**File → Open Folder…** and pick this folder. Install the two recommended extensions if VS Code asks
+(*C/C++* and *CMake Tools*). CMake must be installed (see your system above). Then, any of these:
+
+- **F5 (Run and Debug):** pick **QuickBite: window version** or **QuickBite: console version** in the
+  Run and Debug dropdown (on Windows, the entries ending in *(Windows)*). The first run builds everything,
+  which takes about a minute. Breakpoints work. On macOS the console version opens in a separate
+  Terminal window, and the first time macOS asks to let VS Code control Terminal.
+- **Without the debugger:** **Terminal → Run Task… → QuickBite: run window version** or
+  **QuickBite: run console version**. The console version runs in VS Code's terminal panel: type
+  your choices there.
+- **▷ (Code Runner, macOS/Linux):** builds the whole project, then runs the console version if the open
+  file is in `src/console/`, otherwise the window version. Other single `.cpp` files run on their own as usual.
+- **Cmd/Ctrl+Shift+B** builds only. **Terminal → Run Task… → QuickBite: run console tests** runs the tests.
+
+Programs are built into `build/bin/`. The settings, tasks and launch configurations are in `.vscode/`.
+**CLion** also opens the folder as a CMake project directly.
+
+To skip the window version and its OpenGL dependency, configure with `-DQUICKBITE_BUILD_GUI=OFF`.
+
+---
+
+## Paying and the wallet
+
+| Method | How it works |
+|--------|--------------|
+| Cash on delivery | Pay the driver. |
+| Card | Simulated: any 16-digit number works, e.g. `4242 4242 4242 4242`. |
+| Wallet | Paid from the customer's wallet balance. Fails if the balance is too low. |
+| **Wallet + cash/card** | Choose how much to take from the wallet; the rest is paid in cash or by card. If the card part fails, the wallet part is given back automatically. (**Composite** pattern) |
+
+**Wallet top-up is by card only.** In the window, click **Top up** next to the wallet balance; in the
+console, it is option 7 of the customer menu. A top-up is 10.00 to 5,000.00 and the customer gets a
+notification. New customers start with an empty wallet and can top it up by card when they sign up.
+
+---
+
+## Project layout
+
+```
+CMakeLists.txt
+src/
+├── util/          Format: money, trimming, clock time
+├── core/          OrderManager (Singleton), Customer, Notification, SeedData
+├── menu/          MenuItem
+│   ├── items/     the 13 dishes
+│   ├── factory/   MenuCategoryFactory + 4 category factories (Factory Method)
+│   └── addons/    AddOnDecorator, FixedPriceAddOn, LargeSize, 12 toppings, AddOn (Decorator)
+├── order/         Order, Cart, OrderSubject
+│   └── state/     OrderState + 6 states (State)
+├── notification/  OrderObserver + 4 observers (Observer)
+├── payment/       PaymentStrategy + 3 methods, CheckoutService (Strategy),
+│                  SplitPayment (Composite), WalletTopUpService
+├── delivery/      DeliveryFeeStrategy + 3 fee rules (Strategy)
+├── console/       console screens + LiveFeedObserver + main.cpp
+└── gui/           GuiApp, GuiLiveFeed + main.cpp
+tests/             recorded console sessions + run-console-tests.sh
+third_party/       Dear ImGui 1.93.1 (MIT) and GLFW 3.5.1 (zlib), with their licences
+docs/              UML diagrams and screenshots
+```
+
+Everything in `src/` except `console/` and `gui/` is built into one library, `quickbite_core`, which
+does no input or output. Both front ends use that library unchanged.
 
 ## Who owns what
 
-| Member | Pattern | Files |
-|--------|---------|-------|
-| 1 | Factory Method + Singleton | `menu/MenuItem`, `menu/items/*`, `menu/factory/*`, `core/OrderManager` |
-| 2 | Decorator | `menu/addons/*` |
-| 3 | State | `order/Order` (context part), `order/state/*` |
-| 4 | Observer | `order/OrderSubject`, `notification/*`, `ui/LiveFeedObserver`, `core/Notification` |
-| 5 | Strategy | `payment/*`, `delivery/*` |
-| All | Console UI | `ui/*` — each member presents the screen that uses their pattern |
+| Member | Pattern | Files (in `src/`) |
+|--------|---------|-------------------|
+| 1 | Factory Method + Singleton | `menu/MenuItem.h`, `menu/items/*`, `menu/factory/*`, `core/OrderManager.*` |
+| 2 | Decorator + Composite | `menu/addons/*`, `payment/SplitPayment.*` |
+| 3 | State | `order/Order.*` (context part), `order/state/*` |
+| 4 | Observer | `order/OrderSubject.h`, `notification/*`, `console/LiveFeedObserver.*`, `gui/GuiLiveFeed.*`, `core/Notification.*` |
+| 5 | Strategy | `payment/*` (except `SplitPayment`), `delivery/*` |
+| All | User interface | `console/*` and `gui/*`: each member presents the part that uses their pattern |
 
-## Demo script (≈5 minutes, one step per member)
+## Demo script (window version, about 6 minutes)
 
-Seeded data: Sara has an order in the kitchen, Omar has one ready for pickup, plus one delivered
-and one cancelled order. Ahmed has no orders yet (wallet 150), so the demo uses him.
-You can also sign up a new customer: Customer → **+ New customer** asks for a name, address,
-distance and starting wallet balance, then logs you straight in.
+Seeded data: Sara has an order in the kitchen and Omar has one waiting for a driver, plus one delivered
+and one cancelled order. Ahmed has no orders yet (wallet 150), so the demo uses him. The
+**How it works** tab lists where each pattern appears, which helps during the presentation.
 
-1. **Factory Method** — Customer → Ahmed → Browse → Main Courses → `B1`.
-2. **Decorator** — add Extra Cheese, then Bacon, and watch the description and price grow. Add Fries with Large Size.
-3. **Strategy** — Checkout. Compare the 3 delivery-fee options (each one's fee for this order is shown). Pay with **Wallet**: it fails for low balance, so switch to **Cash**.
-4. **Singleton + Observer** — `[live]` line appears. Back → Kitchen: the new order is already in the queue (same `OrderManager`, updated by `KitchenDisplay`).
-5. **State** — Kitchen: advance Ahmed's order to PREPARING, then try **Cancel**. The State pattern refuses it. Advance to READY → Driver: pick up → deliver.
-6. **Observer** — Customer → Ahmed → Notifications shows every step. Admin shows updated revenue.
+1. **Factory Method.** In the Customer tab, open the *Main Courses* menu tab and click **Add...** next to Classic Burger.
+2. **Decorator.** In the popup, click Extra Cheese, then Bacon, then Large Size. The price and the
+   *decorator chain* update with every click. Click **Add to cart**.
+3. **Strategy.** Under Checkout, switch between the three delivery rules and watch the total change.
+   Pay with **Wallet** and click **Place order**: the total is more than Ahmed's 150, so it fails.
+4. **Composite.** Choose **Wallet + cash/card**: 150 comes from the wallet and the rest is shown. Pick
+   **Card** for the rest, type `1234`, and click **Place order**. The card fails and the status bar
+   shows the 150 going back to the wallet. Switch the rest to **Cash** and place the order: *My orders*
+   shows it paid by "Wallet + Cash". Then click **Top up** and add 100 with card `4242 4242 4242 4242`.
+5. **Singleton + Observer.** The order appears in the Live feed. Open the **Kitchen** tab: the order is
+   already in the queue (same `OrderManager`, list kept by `KitchenDisplay`).
+6. **State.** Click **Start preparing**, then **Cancel** on that order: the state refuses and the
+   status bar explains why. Click **Mark ready**. In the **Driver** tab, click **Pick up**, then **Mark delivered**.
+7. **Observer.** Back in the Customer tab, Notifications shows every step, including the top-up.
+   **Admin** shows the new revenue.
+
+**+ New customer** (next to the customer picker) signs up a new customer and selects them straight away.
+The console version runs the same demo through its numbered menus.
 
 ## Easy extensions to mention in the presentation
 
-- New dish → one class + one `case` line in its factory.
-- New add-on → one small `FixedPriceAddOn` subclass + one `AddOn` constant, then list it in `getAddOns()` of the categories where it fits.
-- New payment method (e.g. Fawry) → one class implementing `PaymentStrategy`.
-- SMS notifications or wallet refunds on cancel → one new `OrderObserver`.
-- New lifecycle step (e.g. "Quality check") → one new state class, change one `next()`.
+- New dish: one small class in `menu/items/MenuItems.h` and one line in its factory's `createItem()`.
+- New add-on: one `FixedPriceAddOn` subclass, one `AddOn` value with its three `case` lines, then list
+  it in `getAddOns()` of the categories where it fits.
+- New payment method (e.g. Fawry): one class that implements `PaymentStrategy`. It can be used on its own
+  or as a part of a split payment straight away.
+- Split three ways (wallet + gift card + cash): add one more part to the `SplitPayment`; nothing else changes.
+- SMS notifications, or a wallet refund on cancel: one new `OrderObserver`.
+- New lifecycle step (e.g. "Quality check"): one new state class, and change one `next()`.
+- New front end (e.g. a web page): reuse `quickbite_core` as it is, like the window version does.
+
+## Tests
+
+`tests/run-console-tests.sh` (or the VS Code task *QuickBite: run console tests*) plays five recorded
+console sessions and checks the output line by line. Sessions 1–4 were first recorded with the original
+Java version, so they prove the C++ port behaves the same; session 5 covers split payments and top-ups.
+
+## Java version
+
+The project started in Java. That version is in the git history and in the
+[v1.0.0 release](../../releases/tag/v1.0.0).

@@ -1,0 +1,67 @@
+{
+    "version": "2.0.0",
+    "options": {
+        "cwd": "${workspaceFolder}"
+    },
+    "osx": {
+        "options": {
+            "env": {
+                "PATH": "${env:HOME}/Applications/CMake.app/Contents/bin:/Applications/CMake.app/Contents/bin:/opt/homebrew/bin:/usr/local/bin:${env:PATH}"
+            }
+        }
+    },
+    "tasks": [
+        {
+            "label": "QuickBite: configure",
+            "detail": "Runs CMake once to prepare the build folder",
+            "type": "process",
+            "command": "cmake",
+            "args": ["-S", ".", "-B", "build", "-DCMAKE_BUILD_TYPE=Debug"],
+            "problemMatcher": [],
+            "presentation": { "reveal": "silent", "panel": "shared" }
+        },
+        {
+            "label": "QuickBite: build",
+            "detail": "Builds the window and console versions into build/bin",
+            "type": "process",
+            "command": "cmake",
+            "args": ["--build", "build", "--config", "Debug", "--parallel"],
+            "dependsOn": "QuickBite: configure",
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": { "base": "$gcc", "fileLocation": ["autoDetect", "${workspaceFolder}"] },
+            "presentation": { "reveal": "silent", "panel": "shared" }
+        },
+        {
+            "label": "QuickBite: run window version",
+            "detail": "Builds, then opens the QuickBite window",
+            "type": "process",
+            "command": "${workspaceFolder}/build/bin/quickbite_gui",
+            "windows": { "command": "${workspaceFolder}\\build\\bin\\quickbite_gui.exe" },
+            "dependsOn": "QuickBite: build",
+            "problemMatcher": [],
+            "presentation": { "reveal": "always", "panel": "dedicated", "focus": false }
+        },
+        {
+            "label": "QuickBite: run console version",
+            "detail": "Builds, then runs the text version in this terminal (type your choices here)",
+            "type": "process",
+            "command": "${workspaceFolder}/build/bin/quickbite",
+            "windows": { "command": "${workspaceFolder}\\build\\bin\\quickbite.exe" },
+            "dependsOn": "QuickBite: build",
+            "problemMatcher": [],
+            "presentation": { "reveal": "always", "panel": "dedicated", "focus": true }
+        },
+        {
+            "label": "QuickBite: run console tests",
+            "detail": "Checks the console output against the recorded Java sessions",
+            "type": "process",
+            "command": "bash",
+            "args": ["tests/run-console-tests.sh", "build/bin/quickbite"],
+            "windows": { "args": ["tests/run-console-tests.sh", "build/bin/quickbite.exe"] },
+            "dependsOn": "QuickBite: build",
+            "group": { "kind": "test", "isDefault": true },
+            "problemMatcher": [],
+            "presentation": { "reveal": "always", "panel": "dedicated" }
+        }
+    ]
+}

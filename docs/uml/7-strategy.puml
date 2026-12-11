@@ -3,71 +3,82 @@
 title Strategy — payment methods and delivery-fee rules
 
 class CheckoutService <<Context>> {
-  - deliveryFeeStrategy : DeliveryFeeStrategy
-  - paymentStrategy : PaymentStrategy
-  + setDeliveryFeeStrategy(strategy : DeliveryFeeStrategy) : void
-  + setPaymentStrategy(strategy : PaymentStrategy) : void
-  + calculateDeliveryFee(order : Order) : double
-  + calculateTotal(order : Order) : double
-  + checkout(order : Order) : PaymentResult
+  - deliveryFeeStrategy_ : shared_ptr<DeliveryFeeStrategy>
+  - paymentStrategy_ : shared_ptr<PaymentStrategy>
+  + CheckoutService()
+  + setDeliveryFeeStrategy(strategy : shared_ptr<DeliveryFeeStrategy>) : void
+  + setPaymentStrategy(strategy : shared_ptr<PaymentStrategy>) : void
+  + calculateDeliveryFee(order : const Order&) : double
+  + calculateTotal(order : const Order&) : double
+  + checkout(order : Order&) : PaymentResult
 }
 
 interface PaymentStrategy <<Strategy>> {
   + pay(amount : double) : PaymentResult
-  + getMethodName() : String
+  + refund(amount : double) : PaymentResult
+  + getMethodName() : string
 }
 class CashOnDelivery <<ConcreteStrategy>> {
   + pay(amount : double) : PaymentResult
-  + getMethodName() : String
+  + refund(amount : double) : PaymentResult
+  + getMethodName() : string
 }
 class CardPayment <<ConcreteStrategy>> {
-  - digits : String
-  + CardPayment(cardNumber : String)
+  - digits_ : string
+  + CardPayment(cardNumber : const string&)
   + pay(amount : double) : PaymentResult
-  + getMethodName() : String
+  + refund(amount : double) : PaymentResult
+  + getMethodName() : string
+  + getMaskedNumber() : string
 }
 class WalletPayment <<ConcreteStrategy>> {
-  - customer : Customer
-  + WalletPayment(customer : Customer)
+  - customer_ : Customer&
+  + WalletPayment(customer : Customer&)
   + pay(amount : double) : PaymentResult
-  + getMethodName() : String
+  + refund(amount : double) : PaymentResult
+  + getMethodName() : string
+}
+class SplitPayment <<ConcreteStrategy>> {
+  + addPart(part : shared_ptr<PaymentStrategy>, amount : double) : void
+  + setRest(rest : shared_ptr<PaymentStrategy>) : void
 }
 
 interface DeliveryFeeStrategy <<Strategy>> {
-  + calculateFee(order : Order) : double
-  + getDescription() : String
+  + calculateFee(order : const Order&) : double
+  + getDescription() : string
 }
 class FlatFee <<ConcreteStrategy>> {
-  - fee : double
-  + calculateFee(order : Order) : double
-  + getDescription() : String
+  - fee_ : double
+  + calculateFee(order : const Order&) : double
+  + getDescription() : string
 }
 class DistanceBasedFee <<ConcreteStrategy>> {
-  - pricePerKm : double
-  - minimumFee : double
-  + calculateFee(order : Order) : double
-  + getDescription() : String
+  - pricePerKm_ : double
+  - minimumFee_ : double
+  + calculateFee(order : const Order&) : double
+  + getDescription() : string
 }
 class FreeAboveThreshold <<ConcreteStrategy>> {
-  - threshold : double
-  - feeBelowThreshold : double
-  + calculateFee(order : Order) : double
-  + getDescription() : String
+  - threshold_ : double
+  - feeBelowThreshold_ : double
+  + calculateFee(order : const Order&) : double
+  + getDescription() : string
 }
 
 class PaymentResult {
-  - success : boolean
-  - message : String
-  + {static} success(message : String) : PaymentResult
-  + {static} failure(message : String) : PaymentResult
-  + isSuccess() : boolean
-  + getMessage() : String
+  - success_ : bool
+  - message_ : string
+  + {static} success(message : string) : PaymentResult
+  + {static} failure(message : string) : PaymentResult
+  + isSuccess() : bool
+  + getMessage() : const string&
 }
 class Customer {
-  - walletBalance : double
-  + deductFromWallet(amount : double) : boolean
+  - walletBalance_ : double
+  + deductFromWallet(amount : double) : bool
+  + addToWallet(amount : double) : void
 }
-class CustomerScreen <<Client>>
+class "CustomerScreen / GuiApp" as Client <<Client>>
 
 CheckoutService o--> "1" PaymentStrategy
 CheckoutService o--> "1" DeliveryFeeStrategy
@@ -75,15 +86,17 @@ CheckoutService ..> PaymentResult
 PaymentStrategy <|.. CashOnDelivery
 PaymentStrategy <|.. CardPayment
 PaymentStrategy <|.. WalletPayment
+PaymentStrategy <|.. SplitPayment
+SplitPayment o--> "1..*" PaymentStrategy : parts (Composite, Figure 8)
 DeliveryFeeStrategy <|.. FlatFee
 DeliveryFeeStrategy <|.. DistanceBasedFee
 DeliveryFeeStrategy <|.. FreeAboveThreshold
 WalletPayment --> "1" Customer
-CustomerScreen ..> CheckoutService : chooses strategies
+Client ..> CheckoutService : chooses strategies
 
 note top of CheckoutService
   checkout() never asks "which method is this?".
-  It calls deliveryFeeStrategy.calculateFee(order)
-  and paymentStrategy.pay(total), whatever they are.
+  It calls deliveryFeeStrategy_->calculateFee(order)
+  and paymentStrategy_->pay(total), whatever they are.
 end note
 @enduml

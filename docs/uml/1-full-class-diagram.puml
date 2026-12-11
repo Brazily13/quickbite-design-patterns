@@ -4,14 +4,9 @@ set separator none
 skinparam nodesep 22
 skinparam ranksep 40
 skinparam dpi 110
-title QuickBite — Full Class Diagram
+title QuickBite — Full Class Diagram (C++)
 
-package "com.quickbite" #FAFAFA {
-  class Main
-  class SeedData
-}
-
-package "ui" #F3E5F5 {
+package "console  (text front end)" #F3E5F5 {
   class ConsoleApp
   class CustomerScreen
   class KitchenScreen
@@ -21,26 +16,31 @@ package "ui" #F3E5F5 {
   class ConsoleUtils <<utility>>
 }
 
+package "gui  (window front end, Dear ImGui)" #EDE7F6 {
+  class GuiApp
+  class GuiLiveFeed
+}
+
 package "core" #E8F5E9 {
   class OrderManager <<Singleton>> {
-    - {static} instance : OrderManager
-    + {static} getInstance() : OrderManager
-    + placeOrder(order : Order) : Order
+    + {static} getInstance() : OrderManager&
+    + placeOrder(order : unique_ptr<Order>) : Order&
   }
   class Customer
   class Notification
+  class SeedData
 }
 
 package "menu  (Factory Method + Decorator)" #E3F2FD {
   interface MenuItem {
-    + getName() : String
-    + getDescription() : String
+    + getName() : string
+    + getDescription() : string
     + getPrice() : double
   }
   abstract class BaseMenuItem
   abstract class MenuCategoryFactory {
-    # {abstract} createItem(code : String) : MenuItem
-    + orderItem(code : String) : MenuItem
+    # {abstract} createItem(code : string) : MenuItemPtr
+    + orderItem(code : string) : MenuItemPtr
   }
   class MainCourseFactory
   class SideFactory
@@ -51,7 +51,7 @@ package "menu  (Factory Method + Decorator)" #E3F2FD {
   class Soda
   class ChocolateCake
   abstract class AddOnDecorator {
-    # wrapped : MenuItem
+    # wrapped_ : MenuItemPtr
   }
   abstract class FixedPriceAddOn
   class ExtraCheese
@@ -64,22 +64,22 @@ package "menu  (Factory Method + Decorator)" #E3F2FD {
 package "order  (State)" #FFF3E0 {
   class Cart
   interface OrderSubject {
-    + attach(o : OrderObserver)
-    + detach(o : OrderObserver)
+    + attach(o : OrderObserver*)
+    + detach(o : OrderObserver*)
     + notifyObservers()
   }
   class Order {
-    - state : OrderState
-    - observers : List<OrderObserver>
+    - state_ : shared_ptr<OrderState>
+    - observers_ : vector<OrderObserver*>
     + next()
     + cancel()
-    + setState(s : OrderState)
+    + setState(s : shared_ptr<OrderState>)
   }
   interface OrderState {
-    + next(order : Order)
-    + cancel(order : Order)
-    + getName() : String
-    + isFinal() : boolean
+    + next(order : Order&)
+    + cancel(order : Order&)
+    + getName() : string
+    + isFinal() : bool
   }
   class PlacedState
   class PreparingState
@@ -91,7 +91,7 @@ package "order  (State)" #FFF3E0 {
 
 package "notification  (Observer)" #FCE4EC {
   interface OrderObserver {
-    + update(order : Order)
+    + update(order : Order&)
   }
   class CustomerNotifier
   class KitchenDisplay
@@ -99,47 +99,63 @@ package "notification  (Observer)" #FCE4EC {
   class SalesReport
 }
 
-package "payment + delivery  (Strategy)" #E0F7FA {
+package "payment + delivery  (Strategy + Composite)" #E0F7FA {
   class CheckoutService {
-    + checkout(order : Order) : PaymentResult
+    + checkout(order : Order&) : PaymentResult
   }
   class PaymentResult
   interface PaymentStrategy {
     + pay(amount : double) : PaymentResult
-    + getMethodName() : String
+    + refund(amount : double) : PaymentResult
+    + getMethodName() : string
   }
   class CashOnDelivery
   class CardPayment
   class WalletPayment
+  class SplitPayment <<Composite>> {
+    + addPart(part, amount)
+    + setRest(rest)
+  }
+  class WalletTopUpService {
+    + topUp(customer : Customer&, card : CardPayment&, amount : double) : PaymentResult
+  }
   interface DeliveryFeeStrategy {
-    + calculateFee(order : Order) : double
-    + getDescription() : String
+    + calculateFee(order : const Order&) : double
+    + getDescription() : string
   }
   class FlatFee
   class DistanceBasedFee
   class FreeAboveThreshold
 }
 
-' ---------- entry point & UI ----------
-Main ..> ConsoleApp
+' ---------- front ends ----------
 ConsoleApp ..> SeedData
 ConsoleApp --> CustomerScreen
 ConsoleApp --> KitchenScreen
 ConsoleApp --> DriverScreen
 ConsoleApp --> AdminScreen
-ConsoleApp --> "*" Customer
-CustomerScreen --> "4" MenuCategoryFactory
+ConsoleApp *-- "*" Customer
+ConsoleApp *-- "4" MenuCategoryFactory
 CustomerScreen ..> AddOn
 CustomerScreen ..> CheckoutService
+CustomerScreen ..> WalletTopUpService
 CustomerScreen ..> OrderManager
 KitchenScreen ..> OrderManager
 DriverScreen ..> OrderManager
 AdminScreen ..> OrderManager
 LiveFeedObserver ..|> OrderObserver
 
+GuiApp ..> SeedData
+GuiApp *-- "*" Customer
+GuiApp *-- "4" MenuCategoryFactory
+GuiApp ..> CheckoutService
+GuiApp ..> WalletTopUpService
+GuiApp ..> OrderManager
+GuiApp --> GuiLiveFeed
+GuiLiveFeed ..|> OrderObserver
+
 ' ---------- core ----------
-OrderManager --> OrderManager : instance
-OrderManager o-- "*" Order
+OrderManager *-- "*" Order
 OrderManager *-- CustomerNotifier
 OrderManager *-- KitchenDisplay
 OrderManager *-- DriverDispatcher
@@ -163,7 +179,7 @@ ChocolateCake .. NItems
 
 ' ---------- menu: Decorator ----------
 MenuItem <|.. AddOnDecorator
-AddOnDecorator o--> "1" MenuItem : wrapped
+AddOnDecorator o--> "1" MenuItem : wrapped_
 AddOnDecorator <|-- FixedPriceAddOn
 AddOnDecorator <|-- LargeSize
 FixedPriceAddOn <|-- ExtraCheese
@@ -176,10 +192,10 @@ MenuCategoryFactory ..> AddOn : offers
 
 ' ---------- order: State + Subject ----------
 Cart o-- "*" MenuItem
-Order o-- "1..*" MenuItem : items
+Order o-- "1..*" MenuItem : items_
 Order --> "1" Customer
 OrderSubject <|.. Order
-Order o--> "1" OrderState : state
+Order o--> "1" OrderState : state_
 OrderState <|.. PlacedState
 OrderState <|.. PreparingState
 OrderState <|.. ReadyForPickupState
@@ -188,7 +204,7 @@ OrderState <|.. DeliveredState
 OrderState <|.. CancelledState
 
 ' ---------- notification: Observer ----------
-Order o--> "*" OrderObserver : observers
+Order o--> "*" OrderObserver : observers_
 OrderObserver <|.. CustomerNotifier
 OrderObserver <|.. KitchenDisplay
 OrderObserver <|.. DriverDispatcher
@@ -203,13 +219,19 @@ CheckoutService ..> Order
 PaymentStrategy <|.. CashOnDelivery
 PaymentStrategy <|.. CardPayment
 PaymentStrategy <|.. WalletPayment
+PaymentStrategy <|.. SplitPayment
+SplitPayment o--> "1..*" PaymentStrategy : parts
 WalletPayment --> Customer
+WalletTopUpService ..> CardPayment : card only
+WalletTopUpService ..> Customer
 DeliveryFeeStrategy <|.. FlatFee
 DeliveryFeeStrategy <|.. DistanceBasedFee
 DeliveryFeeStrategy <|.. FreeAboveThreshold
 
 legend right
-  Every ui class uses ConsoleUtils for input/output (arrows omitted).
+  «interface» = C++ abstract class with only pure virtual functions.
+  MenuItemPtr = shared_ptr<const MenuItem>.
+  Each console screen uses ConsoleUtils for input/output (arrows omitted).
   Member details for each pattern are in Figures 2–7.
 endlegend
 @enduml

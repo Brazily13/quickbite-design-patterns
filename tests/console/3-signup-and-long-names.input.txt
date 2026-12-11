@@ -1,0 +1,52 @@
+1
+4
+
+sara
+Mohamed Hani Elsayed
+A very long street name that goes on
+7 Garden City
+abc
+0.05
+60
+2.5
+-1
+20000
+5
+75.5
+1234
+75.5
+4242 4242 4242 4242
+1
+2
+F2
+1
+2
+0
+0
+0
+1
+1
+P2
+0
+B2
+3
+0
+0
+0
+3
+3
+3
+1
+
+0
+2
+1
+1005
+0
+3
+0
+4
+
+1
+0
+0

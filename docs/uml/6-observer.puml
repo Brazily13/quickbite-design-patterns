@@ -3,70 +3,76 @@
 title Observer — reacting to order status changes
 
 interface OrderSubject <<Subject>> {
-  + attach(observer : OrderObserver) : void
-  + detach(observer : OrderObserver) : void
+  + attach(observer : OrderObserver*) : void
+  + detach(observer : OrderObserver*) : void
   + notifyObservers() : void
 }
 
 class Order <<ConcreteSubject>> {
-  - observers : List<OrderObserver>
-  - state : OrderState
-  + attach(observer : OrderObserver) : void
-  + detach(observer : OrderObserver) : void
+  - observers_ : vector<OrderObserver*>
+  - state_ : shared_ptr<OrderState>
+  + attach(observer : OrderObserver*) : void
+  + detach(observer : OrderObserver*) : void
   + notifyObservers() : void
-  + setState(newState : OrderState) : void
+  + setState(newState : shared_ptr<OrderState>) : void
 }
 
 interface OrderObserver <<Observer>> {
-  + update(order : Order) : void
+  + update(order : Order&) : void
 }
 
 class CustomerNotifier <<ConcreteObserver>> {
-  + update(order : Order) : void
-  - messageFor(order : Order) : String
+  + update(order : Order&) : void
+  - {static} messageFor(order : const Order&) : string
 }
 class KitchenDisplay <<ConcreteObserver>> {
-  - queue : List<Order>
-  + update(order : Order) : void
-  + getQueue() : List<Order>
+  - queue_ : vector<Order*>
+  + update(order : Order&) : void
+  + getQueue() : vector<Order*>
 }
 class DriverDispatcher <<ConcreteObserver>> {
-  - pickups : List<Order>
-  + update(order : Order) : void
-  + getPickups() : List<Order>
+  - pickups_ : vector<Order*>
+  + update(order : Order&) : void
+  + getPickups() : vector<Order*>
 }
 class SalesReport <<ConcreteObserver>> {
-  - deliveredCount : int
-  - cancelledCount : int
-  - revenue : double
-  - revenueByPayment : Map<String, Double>
-  + update(order : Order) : void
+  - deliveredCount_ : int
+  - cancelledCount_ : int
+  - revenue_ : double
+  - revenueByPayment_ : vector<pair<string, double>>
+  + update(order : Order&) : void
   + getDeliveredCount() : int
   + getCancelledCount() : int
   + getRevenue() : double
-  + getRevenueByPayment() : Map<String, Double>
+  + getRevenueByPayment() : const vector<pair<string, double>>&
 }
 class LiveFeedObserver <<ConcreteObserver>> {
-  + update(order : Order) : void
+  + update(order : Order&) : void
+}
+class GuiLiveFeed <<ConcreteObserver>> {
+  - entries_ : vector<Entry>
+  + update(order : Order&) : void
+  + getEntries() : const vector<Entry>&
 }
 
 class Customer {
-  - inbox : List<Notification>
-  + addNotification(message : String) : void
+  - inbox_ : vector<Notification>
+  + addNotification(message : const string&) : void
   + getUnreadCount() : int
 }
 class OrderManager <<Singleton>> {
-  + placeOrder(order : Order) : Order
-  + addGlobalObserver(observer : OrderObserver) : void
+  + placeOrder(order : unique_ptr<Order>) : Order&
+  + addGlobalObserver(observer : shared_ptr<OrderObserver>) : void
 }
 
 OrderSubject <|.. Order
-Order o--> "0..*" OrderObserver : observers
+Order o--> "0..*" OrderObserver : observers_
 OrderObserver <|.. CustomerNotifier
 OrderObserver <|.. KitchenDisplay
 OrderObserver <|.. DriverDispatcher
 OrderObserver <|.. SalesReport
 OrderObserver <|.. LiveFeedObserver
+OrderObserver <|.. GuiLiveFeed
 
 CustomerNotifier ..> Customer : addNotification()
 OrderManager *-- CustomerNotifier
@@ -76,9 +82,14 @@ OrderManager *-- SalesReport
 OrderManager ..> Order : attach(observers)
 
 note right of Order
-  setState(s) {
-    state = s;
-    notifyObservers();  // calls update(this) on each
+  void Order::setState(shared_ptr<OrderState> s) {
+    state_ = move(s);
+    notifyObservers();  // calls update(*this) on each
   }
+end note
+
+note bottom of GuiLiveFeed
+  LiveFeedObserver (console) and GuiLiveFeed (window)
+  were added later without changing Order at all.
 end note
 @enduml

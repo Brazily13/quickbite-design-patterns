@@ -1,0 +1,98 @@
+// QuickBite - Food Ordering & Delivery System (window version).
+// Opens a window with GLFW, then draws the app every frame with Dear ImGui + OpenGL 3.
+
+#include <cstdio>
+
+#include "imgui.h"
+#include "imgui_impl_glfw.h"
+#include "imgui_impl_opengl3.h"
+
+#include <GLFW/glfw3.h>   // also brings in the system OpenGL header
+
+#include "gui/GuiApp.h"
+
+static void onGlfwError(int error, const char* description) {
+    std::fprintf(stderr, "GLFW error %d: %s\n", error, description);
+}
+
+int main(int, char**) {
+    glfwSetErrorCallback(onGlfwError);
+    if (!glfwInit()) {
+        return 1;
+    }
+
+#if defined(__APPLE__)
+    // macOS needs a "core profile" OpenGL 3.2 context.
+    const char* glslVersion = "#version 150";
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 2);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+    glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
+#else
+    const char* glslVersion = "#version 130";
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
+#endif
+
+    // On Windows/Linux, scale everything for high-DPI screens (macOS handles this by itself).
+    float scale = ImGui_ImplGlfw_GetContentScaleForMonitor(glfwGetPrimaryMonitor());
+    GLFWwindow* window = glfwCreateWindow(static_cast<int>(1360 * scale), static_cast<int>(860 * scale),
+                                          "QuickBite - Food Ordering & Delivery", nullptr, nullptr);
+    if (window == nullptr) {
+        std::fprintf(stderr, "Could not open a window. Does this computer support OpenGL 3?\n");
+        glfwTerminate();
+        return 1;
+    }
+    glfwSetWindowSizeLimits(window, static_cast<int>(1100 * scale), static_cast<int>(680 * scale),
+                            GLFW_DONT_CARE, GLFW_DONT_CARE);
+    glfwMakeContextCurrent(window);
+    glfwSwapInterval(1);   // vsync
+
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    ImGuiIO& io = ImGui::GetIO();
+    io.IniFilename = nullptr;   // the layout is fixed, so don't write an imgui.ini file
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+
+    quickbite::gui::GuiApp::applyStyle();
+    ImGuiStyle& style = ImGui::GetStyle();
+    style.ScaleAllSizes(scale);
+    style.FontScaleDpi = scale;
+    io.Fonts->AddFontDefaultVector();   // built-in scalable font: sharp at any size
+
+    ImGui_ImplGlfw_InitForOpenGL(window, true);
+    ImGui_ImplOpenGL3_Init(glslVersion);
+
+    {
+        quickbite::gui::GuiApp app;
+        while (!glfwWindowShouldClose(window)) {
+            glfwWaitEventsTimeout(0.05);   // sleep while nothing happens, wake on any input
+            if (glfwGetWindowAttrib(window, GLFW_ICONIFIED) != 0) {
+                ImGui_ImplGlfw_Sleep(10);
+                continue;
+            }
+
+            ImGui_ImplOpenGL3_NewFrame();
+            ImGui_ImplGlfw_NewFrame();
+            ImGui::NewFrame();
+            app.drawFrame();
+            ImGui::Render();
+
+            int width = 0;
+            int height = 0;
+            glfwGetFramebufferSize(window, &width, &height);
+            glViewport(0, 0, width, height);
+            glClearColor(0.105f, 0.105f, 0.125f, 1.0f);
+            glClear(GL_COLOR_BUFFER_BIT);
+            ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+            glfwSwapBuffers(window);
+        }
+    }
+
+    ImGui_ImplOpenGL3_Shutdown();
+    ImGui_ImplGlfw_Shutdown();
+    ImGui::DestroyContext();
+    glfwDestroyWindow(window);
+    glfwTerminate();
+    return 0;
+}

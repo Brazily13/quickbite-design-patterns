@@ -1,0 +1,352 @@
+
++======================================================+
+|                  Q U I C K B I T E                   |
+|           Food Ordering & Delivery System            |
++======================================================+
+  1) Customer
+  2) Kitchen
+  3) Driver
+  4) Admin / Reports
+  0) Exit
+  ----------------------------------------------------
+  Select > 
++-------------------- WHO ARE YOU? --------------------+
+  1) Ahmed  12 Nile St.      wallet 150.00
+  2) Sara   5 Tahrir Sq.     wallet 302.50
+  3) Omar   88 Corniche Rd.  wallet 0.00
+  4) + New customer
+  0) Back
+  Select > 
++-------------------- NEW CUSTOMER --------------------+
+  Enter 0 as the name to cancel.
+  Name >   [X] This field cannot be empty.
+  Name >   [X] A customer called sara already exists. Please pick another name.
+  Name >   Delivery address >   [X] Please keep it to 30 characters or fewer.
+  Delivery address >   Distance from the restaurant in km >   [X] Please enter a number from 0.1 to 50.
+  Distance from the restaurant in km >   [X] Please enter a number from 0.1 to 50.
+  Distance from the restaurant in km >   [X] Please enter a number from 0.1 to 50.
+  Distance from the restaurant in km >   Your wallet starts at 0.00. You can top it up now by card (simulated: 4242 4242 4242 4242).
+  Top-up amount (10.00 - 5000.00, 0 to skip) >   [X] Please enter a number from 0 to 5000.
+  Top-up amount (10.00 - 5000.00, 0 to skip) >   [X] Please enter a number from 0 to 5000.
+  Top-up amount (10.00 - 5000.00, 0 to skip) >   [X] The smallest top-up is 10.00.
+  Top-up amount (10.00 - 5000.00, 0 to skip) >   Card number (16 digits, test only) >   [X] Top-up failed: card number must have 16 digits. Try again, or enter 0 to skip.
+  Top-up amount (10.00 - 5000.00, 0 to skip) >   Card number (16 digits, test only) >   [OK] Charged 75.50 to card **** 4242 (simulated). Added to Mohamed Hani Elsayed's wallet. New balance: 75.50.
+  [OK] Welcome, Mohamed Hani Elsayed! Your account is ready.
+
++----------- CUSTOMER: Mohamed Hani Elsayed -----------+
+  1) Browse menu & add items
+  2) View cart (0 items)
+  3) Checkout
+  4) Track my orders
+  5) Notifications (1 new)
+  6) Cancel an order
+  7) Top up wallet (card only, balance 75.50)
+  0) Back
+  Select > 
++------------------ MENU CATEGORIES -------------------+
+  1) Main Courses
+  2) Sides
+  3) Drinks
+  4) Desserts
+  0) Back
+  Select > 
++-------------------- MENU: Sides ---------------------+
+  CODE  ITEM                               PRICE
+  F1    Fries                              30.00
+  F2    Onion Rings                        35.00
+  F3    Garden Salad                       40.00
+  ----------------------------------------------------
+  Enter code to add (0 = back) > 
++--------------- CUSTOMIZE: Onion Rings ---------------+
+  Current: Onion Rings  35.00
+  ----------------------------------------------------
+  1) Extra Cheese      +15.00
+  2) Bacon             +20.00
+  3) Extra Sauce       +5.00
+  4) Jalapenos         +8.00
+  5) Large Size        x1.30
+  0) Done - add to cart
+  Select > 
++--------------- CUSTOMIZE: Onion Rings ---------------+
+  Current: Onion Rings + Extra Cheese  50.00
+  ----------------------------------------------------
+  1) Extra Cheese      +15.00
+  2) Bacon             +20.00
+  3) Extra Sauce       +5.00
+  4) Jalapenos         +8.00
+  5) Large Size        x1.30
+  0) Done - add to cart
+  Select > 
++--------------- CUSTOMIZE: Onion Rings ---------------+
+  Current: Onion Rings + Extra Cheese + Bacon  70.00
+  ----------------------------------------------------
+  1) Extra Cheese      +15.00
+  2) Bacon             +20.00
+  3) Extra Sauce       +5.00
+  4) Jalapenos         +8.00
+  5) Large Size        x1.30
+  0) Done - add to cart
+  Select >   [OK] Added: Onion Rings + Extra Cheese + Bacon  70.00
+
++-------------------- MENU: Sides ---------------------+
+  CODE  ITEM                               PRICE
+  F1    Fries                              30.00
+  F2    Onion Rings                        35.00
+  F3    Garden Salad                       40.00
+  ----------------------------------------------------
+  Enter code to add (0 = back) > 
++------------------ MENU CATEGORIES -------------------+
+  1) Main Courses
+  2) Sides
+  3) Drinks
+  4) Desserts
+  0) Back
+  Select > 
++----------- CUSTOMER: Mohamed Hani Elsayed -----------+
+  1) Browse menu & add items
+  2) View cart (1 items)
+  3) Checkout
+  4) Track my orders
+  5) Notifications (1 new)
+  6) Cancel an order
+  7) Top up wallet (card only, balance 75.50)
+  0) Back
+  Select > 
++------------------ MENU CATEGORIES -------------------+
+  1) Main Courses
+  2) Sides
+  3) Drinks
+  4) Desserts
+  0) Back
+  Select > 
++----------------- MENU: Main Courses -----------------+
+  CODE  ITEM                               PRICE
+  B1    Classic Burger                     85.00
+  B2    Double Burger                     120.00
+  P1    Margherita Pizza                  110.00
+  P2    Pepperoni Pizza                   130.00
+  S1    Chicken Shawarma                   65.00
+  ----------------------------------------------------
+  Enter code to add (0 = back) > 
++------------- CUSTOMIZE: Pepperoni Pizza -------------+
+  Current: Pepperoni Pizza  130.00
+  ----------------------------------------------------
+  1) Extra Cheese      +15.00
+  2) Bacon             +20.00
+  3) Extra Sauce       +5.00
+  4) Jalapenos         +8.00
+  5) Large Size        x1.30
+  0) Done - add to cart
+  Select >   [OK] Added: Pepperoni Pizza  130.00
+
++----------------- MENU: Main Courses -----------------+
+  CODE  ITEM                               PRICE
+  B1    Classic Burger                     85.00
+  B2    Double Burger                     120.00
+  P1    Margherita Pizza                  110.00
+  P2    Pepperoni Pizza                   130.00
+  S1    Chicken Shawarma                   65.00
+  ----------------------------------------------------
+  Enter code to add (0 = back) > 
++-------------- CUSTOMIZE: Double Burger --------------+
+  Current: Double Burger  120.00
+  ----------------------------------------------------
+  1) Extra Cheese      +15.00
+  2) Bacon             +20.00
+  3) Extra Sauce       +5.00
+  4) Jalapenos         +8.00
+  5) Large Size        x1.30
+  0) Done - add to cart
+  Select > 
++-------------- CUSTOMIZE: Double Burger --------------+
+  Current: Double Burger + Extra Sauce  125.00
+  ----------------------------------------------------
+  1) Extra Cheese      +15.00
+  2) Bacon             +20.00
+  3) Extra Sauce       +5.00
+  4) Jalapenos         +8.00
+  5) Large Size        x1.30
+  0) Done - add to cart
+  Select >   [OK] Added: Double Burger + Extra Sauce  125.00
+
++----------------- MENU: Main Courses -----------------+
+  CODE  ITEM                               PRICE
+  B1    Classic Burger                     85.00
+  B2    Double Burger                     120.00
+  P1    Margherita Pizza                  110.00
+  P2    Pepperoni Pizza                   130.00
+  S1    Chicken Shawarma                   65.00
+  ----------------------------------------------------
+  Enter code to add (0 = back) > 
++------------------ MENU CATEGORIES -------------------+
+  1) Main Courses
+  2) Sides
+  3) Drinks
+  4) Desserts
+  0) Back
+  Select > 
++----------- CUSTOMER: Mohamed Hani Elsayed -----------+
+  1) Browse menu & add items
+  2) View cart (3 items)
+  3) Checkout
+  4) Track my orders
+  5) Notifications (1 new)
+  6) Cancel an order
+  7) Top up wallet (card only, balance 75.50)
+  0) Back
+  Select > 
++---------------------- CHECKOUT ----------------------+
+  1. Onion Rings + Extra Cheese + Bacon            70.00
+  2. Pepperoni Pizza                              130.00
+  3. Double Burger + Extra Sauce                  125.00
+  ----------------------------------------------------
+  Subtotal                                        325.00
+
+  Delivery to 7 Garden City (2.5 km)
+  1) Flat fee 20.00                    ->    20.00
+  2) By distance 5.00/km (min 10.00)   ->    12.50
+  3) Free over 300.00 (else 25.00)     ->     0.00
+  Delivery option >   Delivery fee                                      0.00
+  TOTAL                                           325.00
+
+  Pay with:
+  1) Cash on delivery
+  2) Card
+  3) Wallet (balance 75.50)
+  4) Part from wallet, the rest by cash or card
+  0) Cancel checkout
+  Select >   [X] Payment failed: insufficient wallet balance (75.50 available). Choose another method.
+
+  Pay with:
+  1) Cash on delivery
+  2) Card
+  3) Wallet (balance 75.50)
+  4) Part from wallet, the rest by cash or card
+  0) Cancel checkout
+  Select >   [live] Order #1005 (Mohamed Hani Elsayed) is now PLACED
+  [OK] Order #1005 placed. Pay 325.00 in cash to the driver.
+  Press Enter to continue > 
++----------- CUSTOMER: Mohamed Hani Elsayed -----------+
+  1) Browse menu & add items
+  2) View cart (0 items)
+  3) Checkout
+  4) Track my orders
+  5) Notifications (2 new)
+  6) Cancel an order
+  7) Top up wallet (card only, balance 75.50)
+  0) Back
+  Select > 
++======================================================+
+|                  Q U I C K B I T E                   |
+|           Food Ordering & Delivery System            |
++======================================================+
+  1) Customer
+  2) Kitchen
+  3) Driver
+  4) Admin / Reports
+  0) Exit
+  ----------------------------------------------------
+  Select > 
++------------------- KITCHEN QUEUE --------------------+
+  ID     CUSTOMER              STATUS
+  #1004  Sara                  PREPARING
+       - Margherita Pizza + Extra Cheese (Large)
+       - Soda
+  #1005  Mohamed Hani Elsayed  PLACED
+       - Onion Rings + Extra Cheese + Bacon
+       - Pepperoni Pizza
+       - Double Burger + Extra Sauce
+  ----------------------------------------------------
+  1) Advance order (start preparing / mark ready)
+  2) Cancel order
+  0) Back
+  Select >   Order id >   [live] Order #1005 (Mohamed Hani Elsayed) is now PREPARING
+  [OK] #1005: PLACED -> PREPARING
+
++------------------- KITCHEN QUEUE --------------------+
+  ID     CUSTOMER              STATUS
+  #1004  Sara                  PREPARING
+       - Margherita Pizza + Extra Cheese (Large)
+       - Soda
+  #1005  Mohamed Hani Elsayed  PREPARING
+       - Onion Rings + Extra Cheese + Bacon
+       - Pepperoni Pizza
+       - Double Burger + Extra Sauce
+  ----------------------------------------------------
+  1) Advance order (start preparing / mark ready)
+  2) Cancel order
+  0) Back
+  Select > 
++======================================================+
+|                  Q U I C K B I T E                   |
+|           Food Ordering & Delivery System            |
++======================================================+
+  1) Customer
+  2) Kitchen
+  3) Driver
+  4) Admin / Reports
+  0) Exit
+  ----------------------------------------------------
+  Select > 
++------------------ DRIVER: PICKUPS -------------------+
+  ID     CUSTOMER  STATUS
+  #1003  Omar      READY_FOR_PICKUP
+       88 Corniche Rd. (9.0 km)  -  163.00  Cash
+  ----------------------------------------------------
+  1) Advance order (pick up / mark delivered)
+  0) Back
+  Select > 
++======================================================+
+|                  Q U I C K B I T E                   |
+|           Food Ordering & Delivery System            |
++======================================================+
+  1) Customer
+  2) Kitchen
+  3) Driver
+  4) Admin / Reports
+  0) Exit
+  ----------------------------------------------------
+  Select > 
++-------------------- ADMIN REPORT --------------------+
+  Orders: 5   Delivered: 1   Cancelled: 1   Active: 3
+  Revenue (delivered): 344.00
+  By payment: Card 344.00  
+
++--------------------- ALL ORDERS ---------------------+
+  ID     CUSTOMER              STATUS               TOTAL  PAYMENT
+  #1001  Sara                  DELIVERED           344.00  Card
+  #1002  Omar                  CANCELLED            70.00  Cash
+  #1003  Omar                  READY_FOR_PICKUP    163.00  Cash
+  #1004  Sara                  PREPARING           197.50  Wallet
+  #1005  Mohamed Hani Elsayed  PREPARING           325.00  Cash
+  Press Enter to continue > 
++======================================================+
+|                  Q U I C K B I T E                   |
+|           Food Ordering & Delivery System            |
++======================================================+
+  1) Customer
+  2) Kitchen
+  3) Driver
+  4) Admin / Reports
+  0) Exit
+  ----------------------------------------------------
+  Select > 
++-------------------- WHO ARE YOU? --------------------+
+  1) Ahmed                 12 Nile St.      wallet 150.00
+  2) Sara                  5 Tahrir Sq.     wallet 302.50
+  3) Omar                  88 Corniche Rd.  wallet 0.00
+  4) Mohamed Hani Elsayed  7 Garden City    wallet 75.50
+  5) + New customer
+  0) Back
+  Select > 
++======================================================+
+|                  Q U I C K B I T E                   |
+|           Food Ordering & Delivery System            |
++======================================================+
+  1) Customer
+  2) Kitchen
+  3) Driver
+  4) Admin / Reports
+  0) Exit
+  ----------------------------------------------------
+  Select >   Goodbye!

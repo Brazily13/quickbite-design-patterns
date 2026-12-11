@@ -1,0 +1,411 @@
+
++======================================================+
+|                  Q U I C K B I T E                   |
+|           Food Ordering & Delivery System            |
++======================================================+
+  1) Customer
+  2) Kitchen
+  3) Driver
+  4) Admin / Reports
+  0) Exit
+  ----------------------------------------------------
+  Select >   [X] Please enter a number from 0 to 4.
+  Select >   [X] Please enter a number from 0 to 4.
+  Select >   [X] Please enter a number from 0 to 4.
+  Select > 
++-------------------- WHO ARE YOU? --------------------+
+  1) Ahmed  12 Nile St.      wallet 150.00
+  2) Sara   5 Tahrir Sq.     wallet 302.50
+  3) Omar   88 Corniche Rd.  wallet 0.00
+  4) + New customer
+  0) Back
+  Select > 
++------------------ CUSTOMER: Ahmed -------------------+
+  1) Browse menu & add items
+  2) View cart (0 items)
+  3) Checkout
+  4) Track my orders
+  5) Notifications (0 new)
+  6) Cancel an order
+  7) Top up wallet (card only, balance 150.00)
+  0) Back
+  Select > 
++------------------ MENU CATEGORIES -------------------+
+  1) Main Courses
+  2) Sides
+  3) Drinks
+  4) Desserts
+  0) Back
+  Select > 
++----------------- MENU: Main Courses -----------------+
+  CODE  ITEM                               PRICE
+  B1    Classic Burger                     85.00
+  B2    Double Burger                     120.00
+  P1    Margherita Pizza                  110.00
+  P2    Pepperoni Pizza                   130.00
+  S1    Chicken Shawarma                   65.00
+  ----------------------------------------------------
+  Enter code to add (0 = back) > 
++------------- CUSTOMIZE: Classic Burger --------------+
+  Current: Classic Burger  85.00
+  ----------------------------------------------------
+  1) Extra Cheese      +15.00
+  2) Bacon             +20.00
+  3) Extra Sauce       +5.00
+  4) Jalapenos         +8.00
+  5) Large Size        x1.30
+  0) Done - add to cart
+  Select > 
++------------- CUSTOMIZE: Classic Burger --------------+
+  Current: Classic Burger + Extra Cheese  100.00
+  ----------------------------------------------------
+  1) Extra Cheese      +15.00
+  2) Bacon             +20.00
+  3) Extra Sauce       +5.00
+  4) Jalapenos         +8.00
+  5) Large Size        x1.30
+  0) Done - add to cart
+  Select > 
++------------- CUSTOMIZE: Classic Burger --------------+
+  Current: Classic Burger + Extra Cheese (Large)  130.00
+  ----------------------------------------------------
+  1) Extra Cheese      +15.00
+  2) Bacon             +20.00
+  3) Extra Sauce       +5.00
+  4) Jalapenos         +8.00
+  5) Large Size        x1.30
+  0) Done - add to cart
+  Select >   [OK] Added: Classic Burger + Extra Cheese (Large)  130.00
+
++----------------- MENU: Main Courses -----------------+
+  CODE  ITEM                               PRICE
+  B1    Classic Burger                     85.00
+  B2    Double Burger                     120.00
+  P1    Margherita Pizza                  110.00
+  P2    Pepperoni Pizza                   130.00
+  S1    Chicken Shawarma                   65.00
+  ----------------------------------------------------
+  Enter code to add (0 = back) >   [X] Unknown item code 'x9' in Main Courses.
+
++----------------- MENU: Main Courses -----------------+
+  CODE  ITEM                               PRICE
+  B1    Classic Burger                     85.00
+  B2    Double Burger                     120.00
+  P1    Margherita Pizza                  110.00
+  P2    Pepperoni Pizza                   130.00
+  S1    Chicken Shawarma                   65.00
+  ----------------------------------------------------
+  Enter code to add (0 = back) >   [X] Please enter an item code.
+
++----------------- MENU: Main Courses -----------------+
+  CODE  ITEM                               PRICE
+  B1    Classic Burger                     85.00
+  B2    Double Burger                     120.00
+  P1    Margherita Pizza                  110.00
+  P2    Pepperoni Pizza                   130.00
+  S1    Chicken Shawarma                   65.00
+  ----------------------------------------------------
+  Enter code to add (0 = back) > 
++------------------ MENU CATEGORIES -------------------+
+  1) Main Courses
+  2) Sides
+  3) Drinks
+  4) Desserts
+  0) Back
+  Select > 
++------------------- MENU: Desserts -------------------+
+  CODE  ITEM                               PRICE
+  K1    Chocolate Cake                     45.00
+  K2    Cheesecake                         50.00
+  ----------------------------------------------------
+  Enter code to add (0 = back) > 
++--------------- CUSTOMIZE: Cheesecake ----------------+
+  Current: Cheesecake  50.00
+  ----------------------------------------------------
+  1) Whipped Cream     +10.00
+  2) Chocolate Sauce   +8.00
+  3) Caramel Drizzle   +8.00
+  4) Ice Cream Scoop   +20.00
+  5) Sprinkles         +5.00
+  0) Done - add to cart
+  Select > 
++--------------- CUSTOMIZE: Cheesecake ----------------+
+  Current: Cheesecake + Whipped Cream  60.00
+  ----------------------------------------------------
+  1) Whipped Cream     +10.00
+  2) Chocolate Sauce   +8.00
+  3) Caramel Drizzle   +8.00
+  4) Ice Cream Scoop   +20.00
+  5) Sprinkles         +5.00
+  0) Done - add to cart
+  Select > 
++--------------- CUSTOMIZE: Cheesecake ----------------+
+  Current: Cheesecake + Whipped Cream + Ice Cream Scoop  80.00
+  ----------------------------------------------------
+  1) Whipped Cream     +10.00
+  2) Chocolate Sauce   +8.00
+  3) Caramel Drizzle   +8.00
+  4) Ice Cream Scoop   +20.00
+  5) Sprinkles         +5.00
+  0) Done - add to cart
+  Select >   [OK] Added: Cheesecake + Whipped Cream + Ice Cream Scoop  80.00
+
++------------------- MENU: Desserts -------------------+
+  CODE  ITEM                               PRICE
+  K1    Chocolate Cake                     45.00
+  K2    Cheesecake                         50.00
+  ----------------------------------------------------
+  Enter code to add (0 = back) > 
++------------------ MENU CATEGORIES -------------------+
+  1) Main Courses
+  2) Sides
+  3) Drinks
+  4) Desserts
+  0) Back
+  Select > 
++-------------------- MENU: Drinks --------------------+
+  CODE  ITEM                               PRICE
+  D1    Soda                               15.00
+  D2    Orange Juice                       25.00
+  D3    Water                              10.00
+  ----------------------------------------------------
+  Enter code to add (0 = back) > 
++------------------ CUSTOMIZE: Soda -------------------+
+  Current: Soda  15.00
+  ----------------------------------------------------
+  1) Extra Ice         +2.00
+  2) Lemon Slice       +3.00
+  3) Fresh Mint        +4.00
+  4) Large Size        x1.30
+  0) Done - add to cart
+  Select > 
++------------------ CUSTOMIZE: Soda -------------------+
+  Current: Soda + Lemon Slice  18.00
+  ----------------------------------------------------
+  1) Extra Ice         +2.00
+  2) Lemon Slice       +3.00
+  3) Fresh Mint        +4.00
+  4) Large Size        x1.30
+  0) Done - add to cart
+  Select > 
++------------------ CUSTOMIZE: Soda -------------------+
+  Current: Soda + Lemon Slice (Large)  23.40
+  ----------------------------------------------------
+  1) Extra Ice         +2.00
+  2) Lemon Slice       +3.00
+  3) Fresh Mint        +4.00
+  4) Large Size        x1.30
+  0) Done - add to cart
+  Select > 
++------------------ CUSTOMIZE: Soda -------------------+
+  Current: Soda + Lemon Slice (Large) (Large)  30.42
+  ----------------------------------------------------
+  1) Extra Ice         +2.00
+  2) Lemon Slice       +3.00
+  3) Fresh Mint        +4.00
+  4) Large Size        x1.30
+  0) Done - add to cart
+  Select > 
++------------------ CUSTOMIZE: Soda -------------------+
+  Current: Soda + Lemon Slice (Large) (Large) (Large)  39.55
+  ----------------------------------------------------
+  1) Extra Ice         +2.00
+  2) Lemon Slice       +3.00
+  3) Fresh Mint        +4.00
+  4) Large Size        x1.30
+  0) Done - add to cart
+  Select >   [OK] Added: Soda + Lemon Slice (Large) (Large) (Large)  39.55
+
++-------------------- MENU: Drinks --------------------+
+  CODE  ITEM                               PRICE
+  D1    Soda                               15.00
+  D2    Orange Juice                       25.00
+  D3    Water                              10.00
+  ----------------------------------------------------
+  Enter code to add (0 = back) > 
++------------------ MENU CATEGORIES -------------------+
+  1) Main Courses
+  2) Sides
+  3) Drinks
+  4) Desserts
+  0) Back
+  Select > 
++------------------ CUSTOMER: Ahmed -------------------+
+  1) Browse menu & add items
+  2) View cart (3 items)
+  3) Checkout
+  4) Track my orders
+  5) Notifications (0 new)
+  6) Cancel an order
+  7) Top up wallet (card only, balance 150.00)
+  0) Back
+  Select > 
++------------------------ CART ------------------------+
+  1. Classic Burger + Extra Cheese (Large)             130.00
+  2. Cheesecake + Whipped Cream + Ice Cream Scoop       80.00
+  3. Soda + Lemon Slice (Large) (Large) (Large)         39.55
+  ----------------------------------------------------
+  Subtotal                                             249.55
+
+  1) Remove an item   2) Clear cart   0) Back
+  Select >   Item number >   [X] Please enter a number from 1 to 3.
+  Item number >   [OK] Removed: Cheesecake + Whipped Cream + Ice Cream Scoop
+
++------------------------ CART ------------------------+
+  1. Classic Burger + Extra Cheese (Large)           130.00
+  2. Soda + Lemon Slice (Large) (Large) (Large)       39.55
+  ----------------------------------------------------
+  Subtotal                                           169.55
+
+  1) Remove an item   2) Clear cart   0) Back
+  Select > 
++------------------ CUSTOMER: Ahmed -------------------+
+  1) Browse menu & add items
+  2) View cart (2 items)
+  3) Checkout
+  4) Track my orders
+  5) Notifications (0 new)
+  6) Cancel an order
+  7) Top up wallet (card only, balance 150.00)
+  0) Back
+  Select > 
++---------------------- CHECKOUT ----------------------+
+  1. Classic Burger + Extra Cheese (Large)           130.00
+  2. Soda + Lemon Slice (Large) (Large) (Large)       39.55
+  ----------------------------------------------------
+  Subtotal                                           169.55
+
+  Delivery to 12 Nile St. (4.0 km)
+  1) Flat fee 20.00                    ->    20.00
+  2) By distance 5.00/km (min 10.00)   ->    20.00
+  3) Free over 300.00 (else 25.00)     ->    25.00
+  Delivery option >   Delivery fee                                        20.00
+  TOTAL                                              189.55
+
+  Pay with:
+  1) Cash on delivery
+  2) Card
+  3) Wallet (balance 150.00)
+  4) Part from wallet, the rest by cash or card
+  0) Cancel checkout
+  Select >   [X] Payment failed: insufficient wallet balance (150.00 available). Choose another method.
+
+  Pay with:
+  1) Cash on delivery
+  2) Card
+  3) Wallet (balance 150.00)
+  4) Part from wallet, the rest by cash or card
+  0) Cancel checkout
+  Select >   Card number (16 digits, test only) >   [X] Payment failed: card number must have 16 digits. Choose another method.
+
+  Pay with:
+  1) Cash on delivery
+  2) Card
+  3) Wallet (balance 150.00)
+  4) Part from wallet, the rest by cash or card
+  0) Cancel checkout
+  Select >   Card number (16 digits, test only) >   [live] Order #1005 (Ahmed) is now PLACED
+  [OK] Order #1005 placed. Charged 189.55 to card **** 4242 (simulated).
+  Press Enter to continue > 
++------------------ CUSTOMER: Ahmed -------------------+
+  1) Browse menu & add items
+  2) View cart (0 items)
+  3) Checkout
+  4) Track my orders
+  5) Notifications (1 new)
+  6) Cancel an order
+  7) Top up wallet (card only, balance 150.00)
+  0) Back
+  Select > 
++--------------------- MY ORDERS ----------------------+
+  #1005  PLACED                189.55  Card
+       - Classic Burger + Extra Cheese (Large)
+       - Soda + Lemon Slice (Large) (Large) (Large)
+  Press Enter to continue > 
++------------------ CUSTOMER: Ahmed -------------------+
+  1) Browse menu & add items
+  2) View cart (0 items)
+  3) Checkout
+  4) Track my orders
+  5) Notifications (1 new)
+  6) Cancel an order
+  7) Top up wallet (card only, balance 150.00)
+  0) Back
+  Select > 
++------------------- NOTIFICATIONS --------------------+
+  * HH:MM  Order #1005 received. Total 189.55 (Card).
+  Press Enter to continue > 
++------------------ CUSTOMER: Ahmed -------------------+
+  1) Browse menu & add items
+  2) View cart (0 items)
+  3) Checkout
+  4) Track my orders
+  5) Notifications (0 new)
+  6) Cancel an order
+  7) Top up wallet (card only, balance 150.00)
+  0) Back
+  Select > 
++------------------ CANCEL AN ORDER -------------------+
+  #1005  PLACED
+  Order id (0 = back) >   [live] Order #1005 (Ahmed) is now CANCELLED
+  [OK] Order #1005 cancelled.
+
++------------------ CUSTOMER: Ahmed -------------------+
+  1) Browse menu & add items
+  2) View cart (0 items)
+  3) Checkout
+  4) Track my orders
+  5) Notifications (1 new)
+  6) Cancel an order
+  7) Top up wallet (card only, balance 150.00)
+  0) Back
+  Select > 
++------------------ CANCEL AN ORDER -------------------+
+  You have no active orders.
+  Press Enter to continue > 
++------------------ CUSTOMER: Ahmed -------------------+
+  1) Browse menu & add items
+  2) View cart (0 items)
+  3) Checkout
+  4) Track my orders
+  5) Notifications (1 new)
+  6) Cancel an order
+  7) Top up wallet (card only, balance 150.00)
+  0) Back
+  Select > 
++------------------------ CART ------------------------+
+  Your cart is empty.
+  Press Enter to continue > 
++------------------ CUSTOMER: Ahmed -------------------+
+  1) Browse menu & add items
+  2) View cart (0 items)
+  3) Checkout
+  4) Track my orders
+  5) Notifications (1 new)
+  6) Cancel an order
+  7) Top up wallet (card only, balance 150.00)
+  0) Back
+  Select >   [X] Your cart is empty. Add something from the menu first.
+
++------------------ CUSTOMER: Ahmed -------------------+
+  1) Browse menu & add items
+  2) View cart (0 items)
+  3) Checkout
+  4) Track my orders
+  5) Notifications (1 new)
+  6) Cancel an order
+  7) Top up wallet (card only, balance 150.00)
+  0) Back
+  Select > 
++======================================================+
+|                  Q U I C K B I T E                   |
+|           Food Ordering & Delivery System            |
++======================================================+
+  1) Customer
+  2) Kitchen
+  3) Driver
+  4) Admin / Reports
+  0) Exit
+  ----------------------------------------------------
+  Select > 
+  Input closed. Goodbye!

@@ -1,6 +1,21 @@
+# Build output
+build/
 out/
-*.class
+cmake-build-*/
+.vs/
+CMakeSettings.json
+CMakeUserPresets.json
+
+# Editors and OS
 .idea/
+.vscode/*
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/settings.json
+!.vscode/extensions.json
 *.iml
 .DS_Store
-build/
+imgui.ini
+
+# Old Java build output
+*.class

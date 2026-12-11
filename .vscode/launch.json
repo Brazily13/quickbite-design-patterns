@@ -1,0 +1,53 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "QuickBite: window version",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/bin/quickbite_gui",
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "stopAtEntry": false,
+            "externalConsole": false,
+            "preLaunchTask": "QuickBite: build",
+            "osx": { "MIMode": "lldb" },
+            "linux": { "MIMode": "gdb" }
+        },
+        {
+            "name": "QuickBite: console version",
+            "type": "cppdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/bin/quickbite",
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "stopAtEntry": false,
+            "externalConsole": true,
+            "preLaunchTask": "QuickBite: build",
+            "osx": { "MIMode": "lldb" },
+            "linux": { "MIMode": "gdb" }
+        },
+        {
+            "name": "QuickBite: window version (Windows)",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/bin/quickbite_gui.exe",
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "stopAtEntry": false,
+            "console": "integratedTerminal",
+            "preLaunchTask": "QuickBite: build"
+        },
+        {
+            "name": "QuickBite: console version (Windows)",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/bin/quickbite.exe",
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "stopAtEntry": false,
+            "console": "integratedTerminal",
+            "preLaunchTask": "QuickBite: build"
+        }
+    ]
+}

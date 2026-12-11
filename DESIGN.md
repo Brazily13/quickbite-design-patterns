@@ -1,6 +1,6 @@
-# QuickBite — Food Ordering & Delivery System (Design Brainstorm)
+# QuickBite — Food Ordering & Delivery System (Design)
 
-Java console application · Software Design Patterns Course Project · Team of 5
+C++17 application (window + console) · Software Design Patterns Course Project · Team of 5
 
 ---
 
@@ -10,28 +10,32 @@ Java console application · Software Design Patterns Course Project · Team of 5
 customers keep calling to ask "where is my order?", extras (cheese, size, sauces) are priced by hand
 and often wrong, and each payment method or delivery-fee rule is handled ad-hoc.
 
-**Solution.** QuickBite is a console application with four roles — **Customer, Kitchen, Driver, Admin** —
+**Solution.** QuickBite is an application with four roles — **Customer, Kitchen, Driver, Admin** —
 sharing one order system. Customers build orders with customizable items, pay with the method they
 choose, and get automatic status notifications. The kitchen and drivers move orders through a strict
-lifecycle, and the admin sees all orders and revenue.
+lifecycle, and the admin sees all orders and revenue. It runs as a desktop window (Dear ImGui) or in a
+console; both use the same pattern code.
 
 ---
 
 ## 2. Patterns → Team Members
 
-Each member owns one pattern end-to-end: its classes, its console screen, its report section, and its
-part of the presentation.
+Each member owns one pattern end-to-end: its classes, the part of the UI that shows it, its report
+section, and its part of the presentation.
 
-| # | Member | Pattern | Category | Lives in | Problem it solves in QuickBite |
-|---|--------|---------|----------|----------|-------------------------------|
-| 1 | Member 1 | **Factory Method** + **Singleton** | Creational | `menu`, `core` | Creating menu items without the UI hard-coding `new Burger()`, `new Pizza()`…; one shared `OrderManager` for all roles |
-| 2 | Member 2 | **Decorator** | Structural | `menu.addons` | Adding extras (cheese, bacon, large size…) at runtime without a class for every combination |
-| 3 | Member 3 | **State** | Behavioral | `order.state` | Order lifecycle rules without a giant `if/switch` on a status string |
-| 4 | Member 4 | **Observer** | Behavioral | `notification` | Telling customer / kitchen / driver / admin about status changes without the `Order` knowing them |
-| 5 | Member 5 | **Strategy** | Behavioral | `payment`, `delivery` | Swappable payment methods and delivery-fee rules without editing checkout code |
+| # | Member | Pattern | Category | Lives in (`src/`) | Problem it solves in QuickBite |
+|---|--------|---------|----------|-------------------|-------------------------------|
+| 1 | Member 1 | **Factory Method** + **Singleton** | Creational | `menu/`, `core/` | Creating menu items without the UI hard-coding `make_shared<ClassicBurger>()`…; one shared `OrderManager` for all roles |
+| 2 | Member 2 | **Decorator** + **Composite** | Structural | `menu/addons/`, `payment/SplitPayment` | Adding extras (cheese, bacon, large size…) at runtime without a class for every combination; paying one order with several methods (part wallet, the rest by cash or card) |
+| 3 | Member 3 | **State** | Behavioral | `order/state/` | Order lifecycle rules without a giant `if/switch` on a status string |
+| 4 | Member 4 | **Observer** | Behavioral | `notification/` | Telling customer / kitchen / driver / admin about status changes without the `Order` knowing them |
+| 5 | Member 5 | **Strategy** | Behavioral | `payment/`, `delivery/` | Swappable payment methods and delivery-fee rules without editing checkout code |
 
-> Shared work: the console UI. Each member builds the screen that uses their pattern (see §5), on top
-> of a common `ConsoleUtils` helper.
+> Shared work: the two front ends (`console/` and `gui/`). Each member presents the screen or tab
+> that uses their pattern.
+
+C++ note: Java-style *interfaces* are written as abstract classes whose functions are all pure virtual
+(`virtual ... = 0`) with a virtual destructor. The UML diagrams still mark them «interface».
 
 ---
 
@@ -42,42 +46,53 @@ part of the presentation.
 | Role (GoF) | Class | Responsibility |
 |-----------|-------|----------------|
 | Product | `MenuItem` (interface) | `getName()`, `getDescription()`, `getPrice()`; **also the Decorator's Component** |
-| Concrete Products | `Burger`, `Pizza`, `Shawarma`, `Fries`, `Soda`, `Juice`, `Cake` | Real menu items with base price |
-| Creator | `MenuCategoryFactory` (abstract) | Declares `createItem(String code)`; has `orderItem(code)` that calls it and validates the result |
+| Concrete Products | `ClassicBurger`, `DoubleBurger`, `MargheritaPizza`, `PepperoniPizza`, `ChickenShawarma`, `Fries`, `OnionRings`, `GardenSalad`, `Soda`, `OrangeJuice`, `Water`, `ChocolateCake`, `Cheesecake` (all extend `BaseMenuItem`) | Real menu items with a base price |
+| Creator | `MenuCategoryFactory` (abstract) | Declares `createItem(code)`; `orderItem(code)` calls it and validates the result |
 | Concrete Creators | `MainCourseFactory`, `SideFactory`, `DrinkFactory`, `DessertFactory` | Decide which concrete `MenuItem` to build |
 
-```java
-public abstract class MenuCategoryFactory {
-    protected abstract MenuItem createItem(String code);   // the factory method
-    public abstract List<String> availableCodes();
+```cpp
+class MenuCategoryFactory {
+public:
+    virtual ~MenuCategoryFactory() = default;
+    virtual std::string getCategoryName() const = 0;
+    virtual std::vector<AddOn> getAddOns() const = 0;
+    MenuItemPtr orderItem(const std::string& code) const;     // uses the factory method
+protected:
+    virtual MenuItemPtr createItem(const std::string& code) const = 0;   // the factory method
+};
 
-    public MenuItem orderItem(String code) {                // template that uses it
-        MenuItem item = createItem(code);
-        if (item == null) throw new IllegalArgumentException("Unknown item: " + code);
-        return item;
-    }
+MenuItemPtr DrinkFactory::createItem(const std::string& code) const {
+    if (code == "D1") return std::make_shared<Soda>();
+    if (code == "D2") return std::make_shared<OrangeJuice>();
+    if (code == "D3") return std::make_shared<Water>();
+    return nullptr;
 }
 ```
+
+`MenuItemPtr` is `std::shared_ptr<const MenuItem>`: items never change after they are made, so a cart,
+an order and a decorator can share one safely, and it is freed when the last owner lets go.
 
 ### 3.2 Singleton — Member 1
 
 | Class | Responsibility |
 |-------|----------------|
-| `OrderManager` | The single store of all orders; generates order IDs (`#1001`, `#1002`…); gives Kitchen, Driver and Admin screens the same data |
+| `OrderManager` | The single owner of all orders; gives IDs (`#1001`, `#1002`…); attaches the shared observers; gives every screen and tab the same data |
 
-```java
-public final class OrderManager {
-    private static OrderManager instance;
-    private final List<Order> orders = new ArrayList<>();
-    private int nextId = 1001;
-    private OrderManager() {}
-    public static synchronized OrderManager getInstance() {
-        if (instance == null) instance = new OrderManager();
+```cpp
+class OrderManager {
+public:
+    static OrderManager& getInstance() {
+        static OrderManager instance;     // created once, on first use (thread-safe since C++11)
         return instance;
     }
-    public Order createOrder(Customer c) { ... }
-    public List<Order> findByState(Class<? extends OrderState> s) { ... }
-}
+    OrderManager(const OrderManager&) = delete;            // no copies
+    OrderManager& operator=(const OrderManager&) = delete;
+    Order& placeOrder(std::unique_ptr<Order> order);       // takes ownership of the order
+private:
+    OrderManager() = default;                              // nobody else can create one
+    std::vector<std::unique_ptr<Order>> orders_;
+    int nextId_ = 1001;
+};
 ```
 
 ### 3.3 Decorator — Member 2
@@ -85,32 +100,38 @@ public final class OrderManager {
 | Role (GoF) | Class | Responsibility |
 |-----------|-------|----------------|
 | Component | `MenuItem` | Shared with Factory Method |
-| Concrete Component | `Burger`, `Pizza`, … | Object being wrapped |
-| Decorator | `AddOnDecorator` (abstract, implements `MenuItem`) | Holds a `MenuItem wrapped`; forwards calls |
+| Concrete Component | `BaseMenuItem` and the 13 dishes | Object being wrapped |
+| Decorator | `AddOnDecorator` (abstract, is a `MenuItem`) | Holds `wrapped_` (a `MenuItemPtr`); forwards calls |
 | Shared base | `FixedPriceAddOn` (abstract, extends `AddOnDecorator`) | Adds a label and a fixed price, written once for 12 add-ons |
 | Concrete Decorators | Mains & sides: `ExtraCheese` (+15), `Bacon` (+20), `ExtraSauce` (+5), `Jalapenos` (+8) · Drinks: `ExtraIce` (+2), `LemonSlice` (+3), `FreshMint` (+4) · Desserts: `WhippedCream` (+10), `ChocolateSauce` (+8), `CaramelDrizzle` (+8), `IceCreamScoop` (+20), `Sprinkles` (+5) · `LargeSize` (×1.3, mains/sides/drinks) | Add to the description and price |
 
 Each category factory decides which add-ons fit it through `getAddOns()`, so a cheesecake is offered
-dessert toppings and never bacon or jalapeños.
+dessert toppings and never bacon or jalapeños. The `AddOn` enum plus `applyTo(addOn, item)` lets the
+UI say "apply this add-on" without naming decorator classes.
 
-```java
-public abstract class AddOnDecorator implements MenuItem {
-    protected final MenuItem wrapped;
-    protected AddOnDecorator(MenuItem wrapped) { this.wrapped = wrapped; }
-    public String getName()        { return wrapped.getName(); }
-    public String getDescription() { return wrapped.getDescription(); }
-    public double getPrice()       { return wrapped.getPrice(); }
-}
-public abstract class FixedPriceAddOn extends AddOnDecorator {
-    private final String label; private final double extraPrice;
-    protected FixedPriceAddOn(MenuItem m, String label, double extraPrice) { super(m); ... }
-    public String getDescription() { return wrapped.getDescription() + " + " + label; }
-    public double getPrice()       { return wrapped.getPrice() + extraPrice; }
-}
-public class WhippedCream extends FixedPriceAddOn {
-    public WhippedCream(MenuItem m) { super(m, "Whipped Cream", 10.00); }
-}
-// usage: new IceCreamScoop(new WhippedCream(cheesecake))   -> 50 + 10 + 20 = 80.00
+```cpp
+class AddOnDecorator : public MenuItem {
+public:
+    std::string getName() const override        { return wrapped_->getName(); }
+    std::string getDescription() const override { return wrapped_->getDescription(); }
+    double getPrice() const override             { return wrapped_->getPrice(); }
+protected:
+    explicit AddOnDecorator(MenuItemPtr wrapped) : wrapped_(std::move(wrapped)) {}
+    const MenuItemPtr wrapped_;
+};
+
+class FixedPriceAddOn : public AddOnDecorator {
+public:
+    std::string getDescription() const override { return wrapped_->getDescription() + " + " + label_; }
+    double getPrice() const override             { return wrapped_->getPrice() + extraPrice_; }
+    ...
+};
+
+class WhippedCream : public FixedPriceAddOn {
+public:
+    explicit WhippedCream(MenuItemPtr item) : FixedPriceAddOn(std::move(item), "Whipped Cream", 10.00) {}
+};
+// usage: std::make_shared<IceCreamScoop>(std::make_shared<WhippedCream>(cheesecake))  -> 50 + 10 + 20 = 80.00
 ```
 
 ### 3.4 State — Member 3
@@ -118,307 +139,379 @@ public class WhippedCream extends FixedPriceAddOn {
 | Role (GoF) | Class | Responsibility |
 |-----------|-------|----------------|
 | Context | `Order` | Holds items, customer, totals and the current `OrderState`; delegates `next()` / `cancel()` |
-| State | `OrderState` (interface) | `next(Order)`, `cancel(Order)`, `getName()`, `canCancel()` |
+| State | `OrderState` (interface) | `next(Order&)`, `cancel(Order&)`, `getName()`, `isFinal()` |
 | Concrete States | `PlacedState`, `PreparingState`, `ReadyForPickupState`, `OutForDeliveryState`, `DeliveredState`, `CancelledState` | Each defines which transitions are legal |
+| (error) | `IllegalTransition` (a `std::runtime_error`) | Thrown with a readable reason when an action is not allowed |
 
 ```
  PLACED ─next─▶ PREPARING ─next─▶ READY_FOR_PICKUP ─next─▶ OUT_FOR_DELIVERY ─next─▶ DELIVERED
    │            (kitchen)          (kitchen → driver)        (driver)                 (final)
-   └─cancel─▶ CANCELLED (final)        cancel anywhere else ⇒ "Cannot cancel: …"
+   └─cancel─▶ CANCELLED (final)        cancel anywhere else ⇒ IllegalTransition("Cannot cancel …")
 ```
 
-`Order.setState(...)` calls `notifyObservers()`. That one line connects **State** to **Observer**.
+```cpp
+void Order::next() {
+    std::shared_ptr<OrderState> current = state_;   // keeps the state alive while it runs
+    current->next(*this);
+}
+void PreparingState::next(Order& order) const {
+    order.setState(std::make_shared<ReadyForPickupState>());
+}
+void PreparingState::cancel(Order& order) const {
+    throw IllegalTransition("Cannot cancel order #" + std::to_string(order.getId())
+                            + ": the kitchen is already preparing it.");
+}
+```
+
+`Order::setState(...)` calls `notifyObservers()`. That one line connects **State** to **Observer**.
 
 ### 3.5 Observer — Member 4
 
 | Role (GoF) | Class | Responsibility |
 |-----------|-------|----------------|
-| Subject | `OrderSubject` (interface) — implemented by `Order` | `attach`, `detach`, `notifyObservers` |
-| Observer | `OrderObserver` (interface) | `update(Order order)` |
-| Concrete Observers | `CustomerNotifier` | Puts a message in the customer's inbox ("Your order #1003 is out for delivery") |
-| | `KitchenDisplay` | Adds new PLACED orders to the kitchen queue |
-| | `DriverDispatcher` | When an order is ready, adds it to the drivers' pickup list |
-| | `SalesReport` | On DELIVERED, adds to revenue; on CANCELLED, records it |
-| | `LiveFeedObserver` (in `ui`) | Prints `[live] Order #1003 is now PREPARING` as changes happen. It was added later without touching `Order`, which shows the extensibility in the demo |
+| Subject | `OrderSubject` (interface), implemented by `Order` | `attach`, `detach`, `notifyObservers` |
+| Observer | `OrderObserver` (interface) | `update(Order&)` |
+| Concrete Observers | `CustomerNotifier` | Puts a message in the customer's inbox ("Your order #1003 is out for delivery!") |
+| | `KitchenDisplay` | Keeps the kitchen queue: orders that are PLACED or PREPARING |
+| | `DriverDispatcher` | Keeps the drivers' pickup list: READY_FOR_PICKUP or OUT_FOR_DELIVERY |
+| | `SalesReport` | On DELIVERED, adds to revenue; on CANCELLED, counts it |
+| | `LiveFeedObserver` (console) | Prints `[live] Order #1003 (Omar) is now PREPARING` as changes happen |
+| | `GuiLiveFeed` (window) | Fills the *Live feed* panel |
 
-New channel later (SMS, Email)? Write one class and `attach` it. `Order` doesn't change.
+`LiveFeedObserver` and `GuiLiveFeed` were added without touching `Order`, which shows the
+extensibility. A new channel later (SMS, email) is one class plus `addGlobalObserver(...)`.
+
+```cpp
+void Order::setState(std::shared_ptr<OrderState> newState) {
+    state_ = std::move(newState);
+    notifyObservers();
+}
+void Order::notifyObservers() {
+    std::vector<OrderObserver*> snapshot = observers_;   // an observer may detach itself
+    for (OrderObserver* observer : snapshot) observer->update(*this);
+}
+```
+
+Orders store plain `OrderObserver*` pointers because they do not own the observers: the four shared
+ones live inside `OrderManager`, and the live-feed ones are kept alive by `OrderManager` as `shared_ptr`.
 
 ### 3.6 Strategy — Member 5
 
 | Role (GoF) | Class | Responsibility |
 |-----------|-------|----------------|
 | Context | `CheckoutService` | Computes subtotal + delivery fee, then pays using the chosen strategies |
-| Strategy A | `PaymentStrategy` | `boolean pay(double amount)`, `getMethodName()` |
+| Strategy A | `PaymentStrategy` | `PaymentResult pay(double amount)`, `getMethodName()` |
 | Concrete A | `CashOnDelivery`, `CardPayment` (simulated, shows masked `**** 4242`), `WalletPayment` (checks balance) | |
-| Strategy B | `DeliveryFeeStrategy` | `double calculateFee(Order o)` |
-| Concrete B | `FlatFee` (20), `DistanceBasedFee` (5/km), `FreeAboveThreshold` (free over 300) | |
+| Strategy B | `DeliveryFeeStrategy` | `double calculateFee(const Order&)`, `getDescription()` |
+| Concrete B | `FlatFee` (20), `DistanceBasedFee` (5/km, min 10), `FreeAboveThreshold` (free over 300, else 25) | |
 
-```java
-public class CheckoutService {
-    private PaymentStrategy payment;
-    private DeliveryFeeStrategy deliveryFee;
-    public void setPaymentStrategy(PaymentStrategy p)      { this.payment = p; }
-    public void setDeliveryFeeStrategy(DeliveryFeeStrategy d) { this.deliveryFee = d; }
-    public boolean checkout(Order order) {
-        double total = order.getSubtotal() + deliveryFee.calculateFee(order);
-        order.setTotal(total);
-        return payment.pay(total);
+```cpp
+PaymentResult CheckoutService::checkout(Order& order) {
+    double fee = deliveryFeeStrategy_->calculateFee(order);
+    double total = order.getSubtotal() + fee;
+    PaymentResult result = paymentStrategy_->pay(total);     // whichever method was chosen
+    if (result.isSuccess()) {
+        order.setCharges(fee, total, paymentStrategy_->getMethodName(), deliveryFeeStrategy_->getDescription());
     }
+    return result;
 }
 ```
 
+### 3.7 Composite — Member 2
+
+**Problem.** A customer wants to use part of their wallet balance and pay the rest in cash or by card.
+Without a pattern, `CheckoutService` would need a new `if (split) { … } else { … }` branch, and every
+future combination (wallet + gift card, three-way splits) would add another.
+
+**Solution.** A split payment is itself a `PaymentStrategy` that is *made of* other `PaymentStrategy`
+objects. `CheckoutService` pays it exactly like a single method, so it did not change at all.
+
+| Role (GoF) | Class | Responsibility |
+|-----------|-------|----------------|
+| Component | `PaymentStrategy` | `pay(amount)`, `refund(amount)`, `getMethodName()`; shared by leaves and composite |
+| Leaves | `CashOnDelivery`, `CardPayment`, `WalletPayment` | Pay (and refund) one amount in one way |
+| Composite | `SplitPayment` | Holds parts: fixed shares (e.g. wallet 100.00) plus one part for the rest; pays each child; if a child fails, refunds the children already charged |
+| Client | `CheckoutService` | Calls `pay(total)` without knowing whether it is a leaf or a composite |
+
+```cpp
+auto split = std::make_shared<SplitPayment>();
+split->addPart(std::make_shared<WalletPayment>(customer), 100.00);   // leaf with a fixed share
+split->setRest(std::make_shared<CashOnDelivery>());                   // leaf for whatever is left
+checkout.setPaymentStrategy(split);                                   // the client can't tell the difference
+checkout.checkout(order);   // "Paid 100.00 from wallet. New balance: 50.00. Pay 85.00 in cash to the driver."
+
+PaymentResult SplitPayment::pay(double amount) {
+    ... // plan = fixed parts, then the rest
+    for (const Share& share : plan) {
+        PaymentResult result = share.method->pay(share.amount);   // delegate to each child
+        if (!result.isSuccess()) {
+            refund(alreadyPaid);                                    // roll back the children already charged
+            return PaymentResult::failure(result.getMessage());
+        }
+        paid_.push_back(share);
+    }
+    ...
+}
+```
+
+`refund()` was added to `PaymentStrategy` for this rollback: the wallet gets its money back, a card
+refund is simulated, and cash has nothing to refund. Because parts can be any `PaymentStrategy`, a
+`SplitPayment` can even contain another `SplitPayment` (the classic Composite tree).
+
+**Wallet top-up (card only).** `WalletTopUpService::topUp(Customer&, CardPayment&, amount)` reuses the
+`CardPayment` strategy to charge the card, then credits the wallet and notifies the customer. The
+"card only" rule is enforced by the parameter type: cash or the wallet cannot even be passed in, so
+the compiler refuses. No new pattern is needed here; it shows the Strategy classes being reused.
+Sign-up follows the same rule: a new wallet starts at 0 and can be topped up by card.
+
 ---
 
-## 4. Package Structure
+## 4. Folder Structure
 
 ```
-src/com/quickbite/
-├── Main.java                      // starts ConsoleApp
-├── core/        OrderManager (Singleton), Customer
-├── menu/        MenuItem, Burger, Pizza, … , MenuCategoryFactory + 4 concrete factories
-│   └── addons/  AddOnDecorator, ExtraCheese, Bacon, ExtraSauce, Jalapenos, LargeSize
-├── order/       Order, OrderSubject
-│   └── state/   OrderState, PlacedState, PreparingState, OutForDeliveryState, DeliveredState, CancelledState
-├── notification/ OrderObserver, CustomerNotifier, KitchenDisplay, DriverDispatcher, SalesReport
-├── payment/     PaymentStrategy, CashOnDelivery, CardPayment, WalletPayment, CheckoutService
-├── delivery/    DeliveryFeeStrategy, FlatFee, DistanceBasedFee, FreeAboveThreshold
-└── ui/          ConsoleApp, ConsoleUtils, CustomerScreen, KitchenScreen, DriverScreen, AdminScreen
+src/
+├── util/          Format (money, trimming, clock time)
+├── core/          OrderManager (Singleton), Customer, Notification, SeedData
+├── menu/          MenuItem
+│   ├── items/     BaseMenuItem + 13 dishes
+│   ├── factory/   MenuCategoryFactory + MainCourse/Side/Drink/DessertFactory
+│   └── addons/    AddOnDecorator, FixedPriceAddOn, LargeSize, 12 toppings, AddOn
+├── order/         Order, Cart, OrderSubject
+│   └── state/     OrderState, the 6 states, IllegalTransition
+├── notification/  OrderObserver, CustomerNotifier, KitchenDisplay, DriverDispatcher, SalesReport
+├── payment/       PaymentStrategy, PaymentResult, CashOnDelivery, CardPayment, WalletPayment, CheckoutService,
+│                  SplitPayment (Composite), WalletTopUpService
+├── delivery/      DeliveryFeeStrategy, FlatFee, DistanceBasedFee, FreeAboveThreshold
+├── console/       ConsoleApp, ConsoleUtils, the 4 role screens, LiveFeedObserver, main.cpp
+└── gui/           GuiApp, GuiLiveFeed, main.cpp
 ```
 
-**Design rule for low coupling:** only the `ui` package calls `System.out` or `Scanner`. Pattern
-classes return data or throw exceptions, so they can be tested and explained without the console.
+**Design rule for low coupling:** only `console/` and `gui/` read input or draw output. The pattern
+classes return data or throw exceptions, so they are built once into the `quickbite_core` library and
+used unchanged by both front ends. Adding the window version needed **no change** to any pattern class.
+
+**Memory ownership** (the main thing C++ adds over Java):
+
+| What | Owned by | How |
+|------|----------|-----|
+| Orders | `OrderManager` | `std::unique_ptr<Order>`; others get `Order&` / `Order*` |
+| Menu items and decorators | whoever holds them (cart, order, decorator) | `std::shared_ptr<const MenuItem>` |
+| Strategies | `CheckoutService` | `std::shared_ptr<...Strategy>` |
+| Order states | `Order` | `std::shared_ptr<OrderState>` |
+| Customers | the front end (`ConsoleApp` / `GuiApp`) | `std::unique_ptr<Customer>` |
+
+There is no `new` or `delete` anywhere in `src/`.
 
 ---
 
 ## 5. Console Design
 
-Plain ASCII box-drawing so it works in IntelliJ, Windows CMD and macOS Terminal. ANSI colors are
-optional, behind a `ConsoleUtils.COLORS_ON` flag (green = success, yellow = status, red = error).
+Plain ASCII box-drawing so it works in Windows Terminal, CMD, macOS Terminal and IDE consoles. ANSI
+colours (green = success, yellow = live update, red = error) can be turned off with `--no-color`. On
+Windows the program switches the console to UTF-8 and turns on ANSI colour support itself.
 
 ### 5.1 Main menu (role selection)
 
 ```
-+==============================================+
-|              Q U I C K B I T E               |
-|        Food Ordering & Delivery System       |
-+==============================================+
++======================================================+
+|                  Q U I C K B I T E                   |
+|           Food Ordering & Delivery System            |
++======================================================+
   1) Customer
   2) Kitchen
   3) Driver
   4) Admin / Reports
   0) Exit
-----------------------------------------------
+  ----------------------------------------------------
   Select > _
 ```
 
 ### 5.2 Customer menu
 
 ```
-+---------------- CUSTOMER: Ahmed --------------+
++---------------- CUSTOMER: Ahmed ----------------------+
   1) Browse menu & add items
   2) View cart (3 items)
   3) Checkout
   4) Track my orders
-  5) Notifications  (2 new)        <- Observer inbox
+  5) Notifications (2 new)        <- Observer inbox
+  6) Cancel an order
   0) Back
 ```
 
 ### 5.3 Browse → Factory Method
 
 ```
-+---------------- MENU: Main Courses -----------+
-  CODE  ITEM                         PRICE
-  B1    Classic Burger               85.00
-  B2    Double Burger               120.00
-  P1    Margherita Pizza            110.00
-  S1    Chicken Shawarma             65.00
-----------------------------------------------
-  Categories: [1] Mains [2] Sides [3] Drinks [4] Desserts
-  Enter code to add (or 0 to go back) > B1
++----------------- MENU: Main Courses ------------------+
+  CODE  ITEM                               PRICE
+  B1    Classic Burger                     85.00
+  B2    Double Burger                     120.00
+  P1    Margherita Pizza                  110.00
+  P2    Pepperoni Pizza                   130.00
+  S1    Chicken Shawarma                   65.00
+  ----------------------------------------------------
+  Enter code to add (0 = back) > B1
 ```
 
 ### 5.4 Customize → Decorator (loop until done)
 
 ```
-+---------------- CUSTOMIZE: Classic Burger ----+
-  Current: Classic Burger + Extra Cheese             100.00
-  ----------------------------------------------
-  1) Extra Cheese   +15.00
-  2) Bacon          +20.00
-  3) Extra Sauce     +5.00
-  4) Jalapenos       +8.00
-  5) Large Size      x1.30
++-------------- CUSTOMIZE: Classic Burger --------------+
+  Current: Classic Burger + Extra Cheese  100.00
+  ----------------------------------------------------
+  1) Extra Cheese      +15.00
+  2) Bacon             +20.00
+  3) Extra Sauce       +5.00
+  4) Jalapenos         +8.00
+  5) Large Size        x1.30
   0) Done - add to cart
-  > 2
-  Current: Classic Burger + Extra Cheese + Bacon     120.00
 ```
 
 ### 5.5 Cart & checkout → Strategy
 
 ```
-+---------------- CART ------------------------+
-  1. Classic Burger + Extra Cheese + Bacon   120.00
-  2. Fries (Large)                            39.00
-  3. Soda                                     15.00
-  ----------------------------------------------
-  Subtotal                                   174.00
++---------------------- CHECKOUT ----------------------+
+  1. Classic Burger + Extra Cheese + Bacon        120.00
+  2. Fries (Large)                                 39.00
+  3. Soda                                          15.00
+  ----------------------------------------------------
+  Subtotal                                        174.00
 
-  Delivery option:  1) Flat (20)  2) By distance  3) Free over 300
-  > 2   Distance in km > 4
-  Delivery fee (DistanceBased, 4 km)          20.00
-  TOTAL                                      194.00
+  Delivery to 12 Nile St. (4.0 km)
+  1) Flat fee 20.00                     ->    20.00
+  2) By distance 5.00/km (min 10.00)    ->    20.00
+  3) Free over 300.00 (else 25.00)      ->    25.00
+  Delivery option > 2
+  Delivery fee                                     20.00
+  TOTAL                                           194.00
 
-  Pay with:  1) Cash on delivery  2) Card  3) Wallet (balance 150.00)
-  > 3
-  [X] Wallet payment failed: insufficient balance. Choose another method.
-  > 1
-  [OK] Order #1003 placed - pay 194.00 cash on delivery.
+  Pay with:
+  1) Cash on delivery
+  2) Card
+  3) Wallet (balance 150.00)
+  4) Part from wallet, the rest by cash or card
+  0) Cancel checkout
+  Select > 3
+  [X] Payment failed: insufficient wallet balance (150.00 available). Choose another method.
+  ...
+  Select > 4
+  Amount to pay from the wallet (0.01 - 150.00) > 100
+  Rest to pay: 94.00
+  Pay the rest with:  1) Cash on delivery   2) Card
+  Select > 1
+  [OK] Order #1005 placed. Paid 100.00 from wallet. New balance: 50.00. Pay 94.00 in cash to the driver.
 ```
 
 ### 5.6 Kitchen → State (+ Observer firing)
 
 ```
-+---------------- KITCHEN QUEUE ---------------+
-  ID     CUSTOMER   STATUS       ITEMS
-  #1003  Ahmed      PLACED       3
-  #1004  Sara       PREPARING    1
-----------------------------------------------
-  1) Start preparing   2) Mark ready for pickup   3) Cancel order   0) Back
-  > 1   Order id > 1003
-  [OK] #1003: PLACED -> PREPARING
-  [notify] Customer Ahmed: "Your order #1003 is being prepared"
++------------------- KITCHEN QUEUE --------------------+
+  ID     CUSTOMER  STATUS
+  #1004  Sara      PREPARING
+       - Margherita Pizza + Extra Cheese (Large)
+  #1005  Ahmed     PLACED
+       - Classic Burger + Extra Cheese + Bacon
+  ----------------------------------------------------
+  1) Advance order (start preparing / mark ready)
+  2) Cancel order
+  0) Back
+  Select > 1
+  Order id > 1005
+  [live] Order #1005 (Ahmed) is now PREPARING
+  [OK] #1005: PLACED -> PREPARING
 ```
 
-Invalid transition (State pattern protects the rule):
+Invalid transition (the State pattern protects the rule):
 
 ```
-  > 3   Order id > 1004
-  [X] Cannot cancel #1004: order is already PREPARING.
+  Select > 2
+  Order id > 1004
+  [X] Cannot cancel order #1004: the kitchen is already preparing it.
 ```
 
-### 5.7 Driver
+### 5.7 Driver and 5.8 Admin
 
-```
-+---------------- DRIVER: Pickups -------------+
-  #1003  Ahmed  - 12 Nile St.  - 194.00 (Cash)
-  1) Pick up (-> OUT_FOR_DELIVERY)   2) Mark delivered   0) Back
-```
-
-### 5.8 Admin / Reports (from `SalesReport` observer)
-
-```
-+---------------- ADMIN REPORT ----------------+
-  Orders total: 12   Delivered: 9   Cancelled: 1   Active: 2
-  Revenue:  1,845.00
-  By payment:  Cash 980.00 | Card 640.00 | Wallet 225.00
-```
+The driver screen lists the orders kept by `DriverDispatcher` with address, distance, total and
+payment method. The admin screen shows the `SalesReport` numbers (orders, delivered, cancelled, active,
+revenue, revenue by payment method) and a table of every order.
 
 ---
 
-## 6. End-to-End Flow (Component Interaction)
+## 6. Window Design (Dear ImGui)
 
-1. Customer picks `B1` → `MainCourseFactory.orderItem("B1")` returns a `Burger` **(Factory Method)**
-2. Adds cheese + bacon → `new Bacon(new ExtraCheese(burger))` **(Decorator)**
-3. Checkout → `CheckoutService` uses `DistanceBasedFee` + `CashOnDelivery` **(Strategy)**
-4. `OrderManager.getInstance().createOrder(...)` stores it, attaches the 4 observers **(Singleton)**
+One window, drawn again every frame (Dear ImGui is an *immediate-mode* UI: the code that draws a button
+is also the code that handles its click).
+
+```
++-----------------------------------------------------------------------------------+
+| QuickBite  Food Ordering & Delivery System        Orders 5   Active 3   Customers 3 |
++-----------------------------------------------------------+-----------------------+
+| [Customer] [Kitchen (2)] [Driver (1)] [Admin] [How it works] | Live feed             |
+|                                                           | Observer: GuiLiveFeed |
+| Customer [Ahmed v] [+ New customer]  12 Nile St. (4.0 km) | 14:05:09 #1005 Ahmed  |
+|                                                           |    PLACED             |
+| Menu  Factory Method            | Cart (2)  Decorator     | 14:03:51 #1004 Sara   |
+| [Main Courses][Sides][Drinks].. |  ...           Remove   |    READY_FOR_PICKUP   |
+|  B1 Classic Burger  85.00 Add...| Checkout  Strategy      |                       |
+|  ...                            |  (o) Flat fee   20.00   |                       |
+| My orders  State + Observer     |  ( ) By distance ...    |                       |
+|  #1005 PLACED ...  [Cancel]     |  Pay with (o) Cash ...  |                       |
+| Notifications  Observer         |  TOTAL 199.00           |                       |
+|  14:05 new Order #1005 received |  [ Place order ]        |                       |
++-----------------------------------------------------------+-----------------------+
+| [OK] Order #1005 placed. Charged 199.00 to card **** 4242 (simulated).             |
++-----------------------------------------------------------------------------------+
+```
+
+- **Customer tab:** customer picker and sign-up; the menu (one tab per factory); a *Customize item*
+  popup that shows the price and the decorator chain growing with each add-on; the cart; checkout with
+  the delivery and payment strategies as radio buttons (including *Wallet + cash/card*, the Composite);
+  my orders with a *Cancel* button; notifications; a **Top up** button (card only) next to the wallet.
+- **Kitchen / Driver tabs:** the lists kept by `KitchenDisplay` and `DriverDispatcher`, with one button
+  per order that calls `next()` and a *Cancel* button that the state may refuse.
+- **Admin tab:** `SalesReport` numbers as cards, revenue by payment method, and every order.
+- **How it works tab:** where each pattern appears in the window (a guide for the presentation).
+- **Live feed panel:** filled by the `GuiLiveFeed` observer.
+- **Status bar:** the result of the last action, green for success and red for refused (e.g. a state's
+  `IllegalTransition` message).
+
+Every pattern label in the window (blue text such as *Factory Method* next to "Menu") marks the pattern
+that section demonstrates. Screenshots are in [docs/screenshots/](docs/screenshots/).
+
+---
+
+## 7. End-to-End Flow (Component Interaction)
+
+1. Customer picks `B1` → `MainCourseFactory::orderItem("B1")` returns a `ClassicBurger` **(Factory Method)**
+2. Adds cheese + bacon → `applyTo(AddOn::BACON, applyTo(AddOn::EXTRA_CHEESE, burger))` **(Decorator)**
+3. Checkout → `CheckoutService` uses `DistanceBasedFee` + `CashOnDelivery` **(Strategy)**, or a
+   `SplitPayment` of `WalletPayment` + `CashOnDelivery` **(Composite)** without any change to checkout
+4. `OrderManager::getInstance().placeOrder(...)` stores it and attaches the observers **(Singleton)**
 5. Order starts in `PlacedState`; kitchen calls `order.next()` → `PreparingState` **(State)**
-6. `setState` → `notifyObservers()` → customer inbox, kitchen, driver and sales updated **(Observer)**
+6. `setState` → `notifyObservers()` → customer inbox, kitchen queue, driver list, sales report and live feed updated **(Observer)**
 
 A UML **sequence diagram** of this flow covers the report's "Component Interaction" section.
 
 ---
 
-## 7. "Without the Pattern" Comparison (for the Evaluation section)
+## 8. "Without the Pattern" Comparison (for the Evaluation section)
 
 | Pattern | Without it | With it |
 |---------|-----------|---------|
-| Factory Method | UI full of `if (code.equals("B1")) new Burger()…`; adding a dish edits the UI | Add a product class + one line in its factory |
+| Factory Method | UI full of `if (code == "B1") item = std::make_shared<ClassicBurger>()…`; adding a dish edits both UIs | Add a product class + one line in its factory |
 | Singleton | Each screen holds its own order list, so the kitchen can't see customer orders | One shared instance, one source of truth |
-| Decorator | `BurgerWithCheese`, `BurgerWithCheeseAndBacon`, … (exponential classes) | 5 decorators combine freely at runtime |
-| State | `switch(status)` inside every method of `Order`, repeated and easy to break | Each state class owns its rules; new state = new class |
-| Observer | `Order` calls `customer.notify()`, `kitchen.add()`, `report.add()` directly (tight coupling) | `Order` only knows `OrderObserver`; attach new listeners freely |
-| Strategy | `if (method == "cash") … else if ("card") …` inside checkout | New payment/fee rule = new class, checkout untouched (Open/Closed) |
+| Decorator | `BurgerWithCheese`, `BurgerWithCheeseAndBacon`, … (exponential classes) | 13 add-ons combine freely at runtime |
+| State | `switch (status)` inside every method of `Order`, repeated and easy to break | Each state class owns its rules; new state = new class |
+| Observer | `Order` calls `customer.notify()`, `kitchen.add()`, `report.add()` directly (tight coupling) | `Order` only knows `OrderObserver`; attach new listeners freely (the window's live feed needed no change to `Order`) |
+| Strategy | `if (method == "cash") … else if (method == "card") …` inside checkout | New payment/fee rule = new class, checkout untouched (Open/Closed) |
+| Composite | `if (split) { charge wallet; charge the rest; on failure undo by hand } else { … }` in checkout, repeated for every new combination | A split is just another `PaymentStrategy` made of others; any combination (even nested) works, and rollback lives in one place |
+
+The C++ port is itself evidence for the design: the window version was added on top of the same core
+library without editing any pattern class.
 
 ---
 
-## 8. UML Class Diagram (early draft)
+## 9. UML Class Diagrams
 
-> Final, report-ready diagrams are in [docs/uml/](docs/uml/README.md): a full class diagram, one per pattern,
-> and an order state machine.
-
-```mermaid
-classDiagram
-    class MenuItem {<<interface>> +getName() +getDescription() +getPrice()}
-    class Burger
-    class Pizza
-    MenuItem <|.. Burger
-    MenuItem <|.. Pizza
-
-    class MenuCategoryFactory {<<abstract>> #createItem(code) MenuItem +orderItem(code) MenuItem}
-    MenuCategoryFactory <|-- MainCourseFactory
-    MenuCategoryFactory <|-- DrinkFactory
-    MenuCategoryFactory ..> MenuItem : creates
-
-    class AddOnDecorator {<<abstract>> #wrapped: MenuItem}
-    MenuItem <|.. AddOnDecorator
-    AddOnDecorator o-- MenuItem : wraps
-    AddOnDecorator <|-- ExtraCheese
-    AddOnDecorator <|-- Bacon
-    AddOnDecorator <|-- LargeSize
-
-    class Order {-state: OrderState -items: List~MenuItem~ +next() +cancel() +setState(s)}
-    Order o-- MenuItem
-    class OrderState {<<interface>> +next(Order) +cancel(Order) +getName()}
-    Order --> OrderState
-    OrderState <|.. PlacedState
-    OrderState <|.. PreparingState
-    OrderState <|.. ReadyForPickupState
-    OrderState <|.. OutForDeliveryState
-    OrderState <|.. DeliveredState
-    OrderState <|.. CancelledState
-
-    class OrderSubject {<<interface>> +attach(o) +detach(o) +notifyObservers()}
-    OrderSubject <|.. Order
-    class OrderObserver {<<interface>> +update(Order)}
-    Order o-- OrderObserver
-    OrderObserver <|.. CustomerNotifier
-    OrderObserver <|.. KitchenDisplay
-    OrderObserver <|.. DriverDispatcher
-    OrderObserver <|.. SalesReport
-
-    class CheckoutService {+checkout(Order) bool}
-    class PaymentStrategy {<<interface>> +pay(amount) bool}
-    class DeliveryFeeStrategy {<<interface>> +calculateFee(Order) double}
-    CheckoutService --> PaymentStrategy
-    CheckoutService --> DeliveryFeeStrategy
-    PaymentStrategy <|.. CashOnDelivery
-    PaymentStrategy <|.. CardPayment
-    PaymentStrategy <|.. WalletPayment
-    DeliveryFeeStrategy <|.. FlatFee
-    DeliveryFeeStrategy <|.. DistanceBasedFee
-    DeliveryFeeStrategy <|.. FreeAboveThreshold
-
-    class OrderManager {<<singleton>> -instance$ +getInstance()$ +createOrder()}
-    OrderManager o-- Order
-```
-
----
-
-## 9. Build Order (so 5 people don't block each other)
-
-1. **Day 1, together:** agree on the shared interfaces — `MenuItem`, `OrderState`, `OrderObserver`,
-   `PaymentStrategy`, `DeliveryFeeStrategy` — and the `Order` skeleton. Commit them first.
-2. **In parallel:** each member implements their pattern against those interfaces, with a tiny
-   `main` test.
-3. **Integrate:** wire everything in `ConsoleApp`; each member plugs in their screen.
-4. **Seed data:** 2–3 sample customers and orders preloaded so the demo starts with a populated kitchen.
-5. **Demo rehearsal:** follow §6 live. Each member narrates their step and pattern.
-
----
-
-## 10. Open Questions
-
-- Deadline / discussion date? (Sets the timeline.)
-- Java version (17+ lets us use `record` and switch expressions)?
-- Save orders to a file between runs, or in-memory only? (In-memory is enough for the rubric.)
-- Restaurant theme / name. "QuickBite" is a placeholder.
+Final, report-ready diagrams (in C++ notation) are in [docs/uml/](docs/uml/README.md): a full class
+diagram, one per pattern, and an order state machine.

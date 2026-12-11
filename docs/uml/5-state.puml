@@ -3,20 +3,21 @@
 title State — order lifecycle
 
 class Order <<Context>> {
-  - state : OrderState
+  - state_ : shared_ptr<OrderState>
   + next() : void
   + cancel() : void
-  + setState(newState : OrderState) : void
-  + getState() : OrderState
-  + getStatus() : String
-  + isFinished() : boolean
+  + setState(newState : shared_ptr<OrderState>) : void
+  + getState() : const OrderState&
+  + getStatus() : string
+  + isFinished() : bool
+  + isIn<S>() : bool
 }
 
 interface OrderState <<State>> {
-  + next(order : Order) : void
-  + cancel(order : Order) : void
-  + getName() : String
-  + isFinal() : boolean
+  + next(order : Order&) : void
+  + cancel(order : Order&) : void
+  + getName() : string
+  + isFinal() : bool
 }
 
 class PlacedState <<ConcreteState>>
@@ -26,13 +27,20 @@ class OutForDeliveryState <<ConcreteState>>
 class DeliveredState <<ConcreteState>>
 class CancelledState <<ConcreteState>>
 
-Order o--> "1" OrderState : state
+class IllegalTransition <<exception>> {
+  + IllegalTransition(message : string)
+}
+class "std::runtime_error" as RuntimeError
+
+Order o--> "1" OrderState : state_
 OrderState <|.. PlacedState
 OrderState <|.. PreparingState
 OrderState <|.. ReadyForPickupState
 OrderState <|.. OutForDeliveryState
 OrderState <|.. DeliveredState
 OrderState <|.. CancelledState
+RuntimeError <|-- IllegalTransition
+OrderState ..> IllegalTransition : throws
 
 PlacedState ..> PreparingState : next()
 PlacedState ..> CancelledState : cancel()
@@ -41,16 +49,18 @@ ReadyForPickupState ..> OutForDeliveryState : next()
 OutForDeliveryState ..> DeliveredState : next()
 
 note right of Order
-  next() { state.next(this); }
-  cancel() { state.cancel(this); }
+  void Order::next() {
+    auto current = state_;   // keep it alive
+    current->next(*this);
+  }
   The Order never checks its own status:
   each state object decides what is allowed.
 end note
 
 note bottom of OrderState
   Every concrete state implements all four operations.
-  Illegal actions throw IllegalStateException,
-  e.g. PreparingState.cancel():
-  "Cannot cancel order: the kitchen is already preparing it."
+  Illegal actions throw IllegalTransition,
+  e.g. PreparingState::cancel():
+  "Cannot cancel order #1004: the kitchen is already preparing it."
 end note
 @enduml

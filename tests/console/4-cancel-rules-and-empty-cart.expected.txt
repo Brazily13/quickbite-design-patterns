@@ -1,0 +1,285 @@
+
++======================================================+
+|                  Q U I C K B I T E                   |
+|           Food Ordering & Delivery System            |
++======================================================+
+  1) Customer
+  2) Kitchen
+  3) Driver
+  4) Admin / Reports
+  0) Exit
+  ----------------------------------------------------
+  Select > 
++-------------------- WHO ARE YOU? --------------------+
+  1) Ahmed  12 Nile St.      wallet 150.00
+  2) Sara   5 Tahrir Sq.     wallet 302.50
+  3) Omar   88 Corniche Rd.  wallet 0.00
+  4) + New customer
+  0) Back
+  Select > 
++------------------- CUSTOMER: Omar -------------------+
+  1) Browse menu & add items
+  2) View cart (0 items)
+  3) Checkout
+  4) Track my orders
+  5) Notifications (5 new)
+  6) Cancel an order
+  7) Top up wallet (card only, balance 0.00)
+  0) Back
+  Select >   [X] Your cart is empty. Add something from the menu first.
+
++------------------- CUSTOMER: Omar -------------------+
+  1) Browse menu & add items
+  2) View cart (0 items)
+  3) Checkout
+  4) Track my orders
+  5) Notifications (5 new)
+  6) Cancel an order
+  7) Top up wallet (card only, balance 0.00)
+  0) Back
+  Select > 
++--------------------- MY ORDERS ----------------------+
+  #1002  CANCELLED              70.00  Cash
+       - Cheesecake
+  #1003  READY_FOR_PICKUP      163.00  Cash
+       - Chicken Shawarma + Jalapenos
+       - Fries
+       - Soda
+  Press Enter to continue > 
++------------------- CUSTOMER: Omar -------------------+
+  1) Browse menu & add items
+  2) View cart (0 items)
+  3) Checkout
+  4) Track my orders
+  5) Notifications (5 new)
+  6) Cancel an order
+  7) Top up wallet (card only, balance 0.00)
+  0) Back
+  Select > 
++------------------- NOTIFICATIONS --------------------+
+  * HH:MM  Order #1002 received. Total 70.00 (Cash).
+  * HH:MM  Order #1002 was cancelled.
+  * HH:MM  Order #1003 received. Total 163.00 (Cash).
+  * HH:MM  Your order #1003 is being prepared.
+  * HH:MM  Your order #1003 is ready and waiting for a driver.
+  Press Enter to continue > 
++------------------- CUSTOMER: Omar -------------------+
+  1) Browse menu & add items
+  2) View cart (0 items)
+  3) Checkout
+  4) Track my orders
+  5) Notifications (0 new)
+  6) Cancel an order
+  7) Top up wallet (card only, balance 0.00)
+  0) Back
+  Select > 
++------------------ CANCEL AN ORDER -------------------+
+  #1003  READY_FOR_PICKUP
+  Order id (0 = back) >   [X] Cannot cancel order #1003: the food is ready and waiting for a driver.
+
++------------------- CUSTOMER: Omar -------------------+
+  1) Browse menu & add items
+  2) View cart (0 items)
+  3) Checkout
+  4) Track my orders
+  5) Notifications (0 new)
+  6) Cancel an order
+  7) Top up wallet (card only, balance 0.00)
+  0) Back
+  Select > 
++------------------ CANCEL AN ORDER -------------------+
+  #1003  READY_FOR_PICKUP
+  Order id (0 = back) >   [X] Order #1002 is already cancelled.
+
++------------------- CUSTOMER: Omar -------------------+
+  1) Browse menu & add items
+  2) View cart (0 items)
+  3) Checkout
+  4) Track my orders
+  5) Notifications (0 new)
+  6) Cancel an order
+  7) Top up wallet (card only, balance 0.00)
+  0) Back
+  Select > 
++------------------ MENU CATEGORIES -------------------+
+  1) Main Courses
+  2) Sides
+  3) Drinks
+  4) Desserts
+  0) Back
+  Select > 
++------------------- MENU: Desserts -------------------+
+  CODE  ITEM                               PRICE
+  K1    Chocolate Cake                     45.00
+  K2    Cheesecake                         50.00
+  ----------------------------------------------------
+  Enter code to add (0 = back) > 
++------------- CUSTOMIZE: Chocolate Cake --------------+
+  Current: Chocolate Cake  45.00
+  ----------------------------------------------------
+  1) Whipped Cream     +10.00
+  2) Chocolate Sauce   +8.00
+  3) Caramel Drizzle   +8.00
+  4) Ice Cream Scoop   +20.00
+  5) Sprinkles         +5.00
+  0) Done - add to cart
+  Select > 
++------------- CUSTOMIZE: Chocolate Cake --------------+
+  Current: Chocolate Cake + Chocolate Sauce  53.00
+  ----------------------------------------------------
+  1) Whipped Cream     +10.00
+  2) Chocolate Sauce   +8.00
+  3) Caramel Drizzle   +8.00
+  4) Ice Cream Scoop   +20.00
+  5) Sprinkles         +5.00
+  0) Done - add to cart
+  Select > 
++------------- CUSTOMIZE: Chocolate Cake --------------+
+  Current: Chocolate Cake + Chocolate Sauce + Caramel Drizzle  61.00
+  ----------------------------------------------------
+  1) Whipped Cream     +10.00
+  2) Chocolate Sauce   +8.00
+  3) Caramel Drizzle   +8.00
+  4) Ice Cream Scoop   +20.00
+  5) Sprinkles         +5.00
+  0) Done - add to cart
+  Select > 
++------------- CUSTOMIZE: Chocolate Cake --------------+
+  Current: Chocolate Cake + Chocolate Sauce + Caramel Drizzle + Caramel Drizzle  69.00
+  ----------------------------------------------------
+  1) Whipped Cream     +10.00
+  2) Chocolate Sauce   +8.00
+  3) Caramel Drizzle   +8.00
+  4) Ice Cream Scoop   +20.00
+  5) Sprinkles         +5.00
+  0) Done - add to cart
+  Select > 
++------------- CUSTOMIZE: Chocolate Cake --------------+
+  Current: Chocolate Cake + Chocolate Sauce + Caramel Drizzle + Caramel Drizzle + Ice Cream Scoop  89.00
+  ----------------------------------------------------
+  1) Whipped Cream     +10.00
+  2) Chocolate Sauce   +8.00
+  3) Caramel Drizzle   +8.00
+  4) Ice Cream Scoop   +20.00
+  5) Sprinkles         +5.00
+  0) Done - add to cart
+  Select > 
++------------- CUSTOMIZE: Chocolate Cake --------------+
+  Current: Chocolate Cake + Chocolate Sauce + Caramel Drizzle + Caramel Drizzle + Ice Cream Scoop + Sprinkles  94.00
+  ----------------------------------------------------
+  1) Whipped Cream     +10.00
+  2) Chocolate Sauce   +8.00
+  3) Caramel Drizzle   +8.00
+  4) Ice Cream Scoop   +20.00
+  5) Sprinkles         +5.00
+  0) Done - add to cart
+  Select >   [OK] Added: Chocolate Cake + Chocolate Sauce + Caramel Drizzle + Caramel Drizzle + Ice Cream Scoop + Sprinkles  94.00
+
++------------------- MENU: Desserts -------------------+
+  CODE  ITEM                               PRICE
+  K1    Chocolate Cake                     45.00
+  K2    Cheesecake                         50.00
+  ----------------------------------------------------
+  Enter code to add (0 = back) > 
++------------------ MENU CATEGORIES -------------------+
+  1) Main Courses
+  2) Sides
+  3) Drinks
+  4) Desserts
+  0) Back
+  Select > 
++------------------- CUSTOMER: Omar -------------------+
+  1) Browse menu & add items
+  2) View cart (1 items)
+  3) Checkout
+  4) Track my orders
+  5) Notifications (0 new)
+  6) Cancel an order
+  7) Top up wallet (card only, balance 0.00)
+  0) Back
+  Select > 
++---------------------- CHECKOUT ----------------------+
+  1. Chocolate Cake + Chocolate Sauce + Caramel Drizzle + Caramel Drizzle + Ice Cream Scoop + Sprinkles       94.00
+  ----------------------------------------------------
+  Subtotal                                                                                                    94.00
+
+  Delivery to 88 Corniche Rd. (9.0 km)
+  1) Flat fee 20.00                    ->    20.00
+  2) By distance 5.00/km (min 10.00)   ->    45.00
+  3) Free over 300.00 (else 25.00)     ->    25.00
+  Delivery option >   Delivery fee                                                                                                20.00
+  TOTAL                                                                                                      114.00
+
+  Pay with:
+  1) Cash on delivery
+  2) Card
+  3) Wallet (balance 0.00)
+  4) Part from wallet, the rest by cash or card
+  0) Cancel checkout
+  Select >   Checkout cancelled. Your cart is unchanged.
+
++------------------- CUSTOMER: Omar -------------------+
+  1) Browse menu & add items
+  2) View cart (1 items)
+  3) Checkout
+  4) Track my orders
+  5) Notifications (0 new)
+  6) Cancel an order
+  7) Top up wallet (card only, balance 0.00)
+  0) Back
+  Select > 
++------------------------ CART ------------------------+
+  1. Chocolate Cake + Chocolate Sauce + Caramel Drizzle + Caramel Drizzle + Ice Cream Scoop + Sprinkles       94.00
+  ----------------------------------------------------
+  Subtotal                                                                                                    94.00
+
+  1) Remove an item   2) Clear cart   0) Back
+  Select >   [X] Please enter a number from 0 to 2.
+  Select >   [X] Please enter a number from 0 to 2.
+  Select >   [X] Please enter a number from 0 to 2.
+  Select >   [X] Please enter a number from 0 to 2.
+  Select >   [OK] Cart cleared.
+
++------------------------ CART ------------------------+
+  Your cart is empty.
+  Press Enter to continue > 
++------------------- CUSTOMER: Omar -------------------+
+  1) Browse menu & add items
+  2) View cart (0 items)
+  3) Checkout
+  4) Track my orders
+  5) Notifications (0 new)
+  6) Cancel an order
+  7) Top up wallet (card only, balance 0.00)
+  0) Back
+  Select > 
++======================================================+
+|                  Q U I C K B I T E                   |
+|           Food Ordering & Delivery System            |
++======================================================+
+  1) Customer
+  2) Kitchen
+  3) Driver
+  4) Admin / Reports
+  0) Exit
+  ----------------------------------------------------
+  Select > 
++-------------------- WHO ARE YOU? --------------------+
+  1) Ahmed  12 Nile St.      wallet 150.00
+  2) Sara   5 Tahrir Sq.     wallet 302.50
+  3) Omar   88 Corniche Rd.  wallet 0.00
+  4) + New customer
+  0) Back
+  Select >   [X] Please enter a number from 0 to 4.
+  Select > 
++======================================================+
+|                  Q U I C K B I T E                   |
+|           Food Ordering & Delivery System            |
++======================================================+
+  1) Customer
+  2) Kitchen
+  3) Driver
+  4) Admin / Reports
+  0) Exit
+  ----------------------------------------------------
+  Select >   Goodbye!

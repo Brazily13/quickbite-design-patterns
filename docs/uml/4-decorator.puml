@@ -3,16 +3,16 @@
 title Decorator — add-ons for menu items
 
 interface MenuItem <<Component>> {
-  + getName() : String
-  + getDescription() : String
+  + getName() : string
+  + getDescription() : string
   + getPrice() : double
 }
 
 abstract class BaseMenuItem <<ConcreteComponent>> {
-  - name : String
-  - price : double
-  + getName() : String
-  + getDescription() : String
+  - name_ : string
+  - price_ : double
+  + getName() : string
+  + getDescription() : string
   + getPrice() : double
 }
 class ClassicBurger
@@ -21,24 +21,24 @@ class Cheesecake
 note "…and the other 10 menu items" as N_items
 
 abstract class AddOnDecorator <<Decorator>> {
-  # wrapped : MenuItem
-  # AddOnDecorator(wrapped : MenuItem)
-  + getName() : String
-  + getDescription() : String
+  # wrapped_ : const MenuItemPtr
+  # AddOnDecorator(wrapped : MenuItemPtr)
+  + getName() : string
+  + getDescription() : string
   + getPrice() : double
 }
 
 abstract class FixedPriceAddOn {
-  - label : String
-  - extraPrice : double
-  # FixedPriceAddOn(wrapped : MenuItem, label : String, extraPrice : double)
-  + getDescription() : String
+  - label_ : string
+  - extraPrice_ : double
+  # FixedPriceAddOn(wrapped : MenuItemPtr, label : string, extraPrice : double)
+  + getDescription() : string
   + getPrice() : double
 }
 
 class LargeSize <<ConcreteDecorator>> {
   + {static} MULTIPLIER : double = 1.30
-  + getDescription() : String
+  + getDescription() : string
   + getPrice() : double
 }
 
@@ -85,21 +85,21 @@ package "Desserts" <<Rectangle>> {
   }
 }
 
-enum AddOn {
+enum AddOn <<enum class>> {
   EXTRA_CHEESE, BACON, EXTRA_SAUCE, JALAPENOS
   EXTRA_ICE, LEMON_SLICE, FRESH_MINT
   WHIPPED_CREAM, CHOCOLATE_SAUCE, CARAMEL_DRIZZLE
   ICE_CREAM_SCOOP, SPRINKLES, LARGE_SIZE
-  --
-  - label : String
-  - priceText : String
-  + {abstract} applyTo(item : MenuItem) : MenuItem
-  + getLabel() : String
-  + getPriceText() : String
+}
+
+class "AddOn.h free functions" as AddOnFunctions <<utility>> {
+  + getLabel(addOn : AddOn) : string
+  + getPriceText(addOn : AddOn) : string
+  + applyTo(addOn : AddOn, item : MenuItemPtr) : MenuItemPtr
 }
 
 abstract class MenuCategoryFactory {
-  + {abstract} getAddOns() : List<AddOn>
+  + {abstract} getAddOns() : vector<AddOn>
 }
 
 MenuItem <|.. BaseMenuItem
@@ -109,7 +109,7 @@ BaseMenuItem <|-- Cheesecake
 Cheesecake .. N_items
 
 MenuItem <|.. AddOnDecorator
-AddOnDecorator o--> "1" MenuItem : wrapped
+AddOnDecorator o--> "1" MenuItem : wrapped_
 AddOnDecorator <|-- FixedPriceAddOn
 AddOnDecorator <|-- LargeSize
 FixedPriceAddOn <|-- ExtraCheese
@@ -125,14 +125,17 @@ FixedPriceAddOn <|-- CaramelDrizzle
 FixedPriceAddOn <|-- IceCreamScoop
 FixedPriceAddOn <|-- Sprinkles
 
-AddOn ..> AddOnDecorator : <<create>>
+AddOnFunctions ..> AddOn
+AddOnFunctions ..> AddOnDecorator : <<create>>
 MenuCategoryFactory ..> AddOn : offers
 
 note right of AddOnDecorator
   A decorator IS a MenuItem and HAS a MenuItem,
   so add-ons stack at runtime:
-  new IceCreamScoop(new WhippedCream(new Cheesecake()))
+  make_shared<IceCreamScoop>(
+      make_shared<WhippedCream>(cheesecake))
   getPrice() = 50 + 10 + 20 = 80.00
+  MenuItemPtr = shared_ptr<const MenuItem>
 end note
 
 note bottom of MenuCategoryFactory
