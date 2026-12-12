@@ -98,9 +98,11 @@ void GuiApp::drawCustomerBar(Customer& customer) {
     const Palette& p = Theme::colors();
     ui::beginCard(0.0f, 14.0f);
     float startX = ImGui::GetCursorPosX();
+    float startScreenX = ImGui::GetCursorScreenPos().x;
     float innerWidth = ui::cardInnerWidth();
 
-    // Row 1: avatar and greeting, then switch customer / sign up on the right.
+    // Row 1: avatar and greeting, then switch customer / sign up on the right. When the window is too
+    // narrow for both, the picker and button drop to their own row under the greeting.
     float rowTop = ImGui::GetCursorPosY();
     const float rowHeight = 52.0f;
     std::string firstName = customer.getName().substr(0, customer.getName().find(' '));
@@ -113,13 +115,28 @@ void GuiApp::drawCustomerBar(Customer& customer) {
     ImGui::SameLine(0.0f, 4.0f);
     ui::textMuted(customer.getAddress() + "  \xC2\xB7  " + kmText(customer.getDistanceKm()) + " km away");
     ImGui::EndGroup();
+    float greetingRight = ImGui::GetItemRectMax().x - startScreenX;   // in card-local units
 
-    const float comboWidth = 170.0f;
+    const float preferredComboWidth = 170.0f;
+    const float minComboWidth = 110.0f;
+    const float gap = 16.0f;
+    float spacing = ImGui::GetStyle().ItemSpacing.x;
     ui::pushSemibold(0.95f);
     float newWidth = ImGui::CalcTextSize("+ New customer").x + 28.0f;
     ui::popFont();
-    ui::sameLineAt(startX + innerWidth - comboWidth - newWidth - ImGui::GetStyle().ItemSpacing.x);
-    ImGui::SetCursorPosY(rowTop + (rowHeight - ImGui::GetFrameHeight()) * 0.5f);
+
+    bool fitsBeside = greetingRight + gap + preferredComboWidth + spacing + newWidth <= innerWidth;
+    float comboWidth = preferredComboWidth;
+    float controlsTop = rowTop;
+    if (fitsBeside) {
+        ui::sameLineAt(startX + innerWidth - comboWidth - newWidth - spacing);
+    } else {
+        // Own row: the picker takes the width the button leaves.
+        comboWidth = std::max(minComboWidth, innerWidth - newWidth - spacing);
+        controlsTop = rowTop + rowHeight + 4.0f;
+        ImGui::SetCursorPos(ImVec2(startX, controlsTop));
+    }
+    ImGui::SetCursorPosY(controlsTop + (rowHeight - ImGui::GetFrameHeight()) * 0.5f);
     ImGui::SetNextItemWidth(comboWidth);
     if (ImGui::BeginCombo("##customer", customer.getName().c_str())) {
         for (std::size_t i = 0; i < customers_.size(); i++) {
@@ -133,7 +150,7 @@ void GuiApp::drawCustomerBar(Customer& customer) {
     }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Switch customer");
     ImGui::SameLine();
-    ImGui::SetCursorPosY(rowTop + (rowHeight - 38.0f) * 0.5f);
+    ImGui::SetCursorPosY(controlsTop + (rowHeight - 38.0f) * 0.5f);
     if (ui::softButton("+ New customer##newCustomer", p.primary, ImVec2(newWidth, 38.0f))) {
         newName_[0] = '\0';
         newAddress_[0] = '\0';
@@ -143,9 +160,9 @@ void GuiApp::drawCustomerBar(Customer& customer) {
         formError_.clear();
         openNewCustomer_ = true;
     }
-    ImGui::SetCursorPosY(rowTop + rowHeight + 6.0f);
+    ImGui::SetCursorPosY(controlsTop + rowHeight + 6.0f);
 
-    // Row 2: the wallet strip.
+    // Next row: the wallet strip.
     ImVec2 strip = ImGui::GetCursorScreenPos();
     const float stripHeight = 50.0f;
     ImGui::GetWindowDrawList()->AddRectFilled(strip, ImVec2(strip.x + innerWidth, strip.y + stripHeight),
