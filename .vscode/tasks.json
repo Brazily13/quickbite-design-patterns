@@ -53,7 +53,7 @@
         },
         {
             "label": "QuickBite: run console tests",
-            "detail": "Checks the console output against the recorded Java sessions",
+            "detail": "Checks the console output against the recorded sessions",
             "type": "process",
             "command": "bash",
             "args": ["tests/run-console-tests.sh", "build/bin/quickbite"],

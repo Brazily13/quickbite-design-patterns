@@ -261,10 +261,5 @@ The console version runs the same demo through its numbered menus.
 ## Tests
 
 `tests/run-console-tests.sh` (or the VS Code task *QuickBite: run console tests*) plays five recorded
-console sessions and checks the output line by line. Sessions 1–4 were first recorded with the original
-Java version, so they prove the C++ port behaves the same; session 5 covers split payments and top-ups.
-
-## Java version
-
-The project started in Java. That version is in the git history and in the
-[v1.0.0 release](../../releases/tag/v1.0.0).
+console sessions and checks the output line by line. Sessions 1–4 cover ordering, the kitchen, driver
+and admin screens, sign-up, and the cancel rules; session 5 covers split payments and top-ups.

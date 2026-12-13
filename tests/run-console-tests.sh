@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Plays each recorded session in tests/console/*.input.txt into the console version and compares the
 # output with *.expected.txt.
-# Sessions 1-4 were first recorded with the original Java version, so the C++ port was checked to
-# behave exactly like it. They were updated only where later features changed the screens (the
-# split payment and wallet top-up options). Session 5 covers those new features.
+# Sessions 1-4 cover ordering, the kitchen, driver and admin screens, sign-up and the cancel rules.
+# Session 5 covers split payments and wallet top-ups.
 #
 # Usage:  tests/run-console-tests.sh [path/to/quickbite]      (default: build/bin/quickbite)
 set -u

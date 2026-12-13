@@ -34,7 +34,7 @@ section, and its part of the presentation.
 > Shared work: the two front ends (`console/` and `gui/`). Each member presents the screen or tab
 > that uses their pattern.
 
-C++ note: Java-style *interfaces* are written as abstract classes whose functions are all pure virtual
+C++ note: C++ has no `interface` keyword, so *interfaces* are written as abstract classes whose functions are all pure virtual
 (`virtual ... = 0`) with a virtual destructor. The UML diagrams still mark them «interface».
 
 ---
@@ -290,7 +290,7 @@ src/
 classes return data or throw exceptions, so they are built once into the `quickbite_core` library and
 used unchanged by both front ends. Adding the window version needed **no change** to any pattern class.
 
-**Memory ownership** (the main thing C++ adds over Java):
+**Memory ownership** (who deletes what):
 
 | What | Owned by | How |
 |------|----------|-----|

@@ -1,6 +1,5 @@
 # Build output
 build/
-out/
 cmake-build-*/
 .vs/
 CMakeSettings.json
@@ -16,6 +15,3 @@ CMakeUserPresets.json
 *.iml
 .DS_Store
 imgui.ini
-
-# Old Java build output
-*.class
