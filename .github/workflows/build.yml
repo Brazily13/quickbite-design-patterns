@@ -31,7 +31,7 @@ jobs:
       - name: Build
         run: cmake --build build --config Release --parallel
 
-      - name: Console tests (output must match the recorded sessions)
+      - name: Console tests (recorded menu sessions and the full demo)
         shell: bash
         run: |
           if [ -f build/bin/quickbite.exe ]; then app=build/bin/quickbite.exe; else app=build/bin/quickbite; fi

@@ -2,7 +2,6 @@
 
 #include <string>
 
-namespace quickbite {
 
 /** Rounds to whole cents (half away from zero): 12.345 -> 12.35. */
 double roundToCents(double value);
@@ -19,4 +18,3 @@ std::string trimmed(const std::string& text);
 /** The local time now, e.g. clockTime("%H:%M") -> "14:05". */
 std::string clockTime(const char* format);
 
-}  // namespace quickbite

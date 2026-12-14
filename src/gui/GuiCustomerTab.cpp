@@ -8,12 +8,10 @@
 
 #include "imgui.h"
 
-#include "core/OrderManager.h"
 #include "gui/DishArt.h"
 #include "gui/GuiApp.h"
 #include "gui/Theme.h"
 #include "gui/Widgets.h"
-#include "payment/CheckoutService.h"
 #include "util/Format.h"
 
 namespace quickbite {
@@ -203,7 +201,7 @@ void GuiApp::drawMenuSection() {
     ui::sectionHeader("What are you craving?", "Factory Method");
     for (std::size_t i = 0; i < menu_.size(); i++) {
         if (i > 0) ImGui::SameLine(0.0f, 10.0f);
-        const MenuCategoryFactory& factory = *menu_[i];
+        const MenuFactory& factory = *menu_[i];
         std::vector<std::string> codes = factory.getItemCodes();
         if (categoryChip(factory.getCategoryName(), activeCategory_ == i, codes.empty() ? "" : codes.front())) {
             activeCategory_ = i;
@@ -211,16 +209,16 @@ void GuiApp::drawMenuSection() {
     }
     ImGui::Dummy(ImVec2(0, 6));
 
-    const MenuCategoryFactory& factory = *menu_[activeCategory_];
-    std::vector<std::pair<std::string, MenuItemPtr>> dishes = factory.getMenu();   // made by the factory
+    const MenuFactory& factory = *menu_[activeCategory_];
+    std::vector<std::string> codes = factory.getItemCodes();
     const float spacing = 14.0f;
     float available = ImGui::GetContentRegionAvail().x;
     int columns = std::max(1, static_cast<int>((available + spacing) / (190.0f + spacing)));
     float cardWidth = (available - spacing * static_cast<float>(columns - 1)) / static_cast<float>(columns);
 
-    for (std::size_t i = 0; i < dishes.size(); i++) {
-        const std::string& code = dishes[i].first;
-        const MenuItemPtr& dish = dishes[i].second;
+    for (std::size_t i = 0; i < codes.size(); i++) {
+        const std::string& code = codes[i];
+        MenuItem* dish = factory.orderItem(code);   // made by the factory, only to show its name and price
         if (i % static_cast<std::size_t>(columns) != 0) {
             ImGui::SameLine(0.0f, spacing);
         }
@@ -254,15 +252,16 @@ void GuiApp::drawMenuSection() {
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Customize and add to cart");
         ui::endCard();
         ImGui::PopID();
+        delete dish;
     }
     ImGui::Dummy(ImVec2(0, 2));
-    ui::textMutedWrapped("Each category is a MenuCategoryFactory: its createItem() picks the dish class, so this "
+    ui::textMutedWrapped("Each category is a MenuFactory: its createItem() picks the dish class, so this "
                          "window never creates a dish itself.");
 }
 
 void GuiApp::drawOrdersSection(Customer& customer) {
     const Palette& p = Theme::colors();
-    std::vector<Order*> orders = manager_.getOrdersFor(customer);
+    std::vector<Order*> orders = manager_->getOrdersFor(&customer);
     ui::sectionHeader("Your orders", "State + Observer", orders.empty() ? -1 : static_cast<int>(orders.size()));
     if (orders.empty()) {
         ui::beginCard();
@@ -293,7 +292,7 @@ void GuiApp::drawOrdersSection(Customer& customer) {
         ui::orderTracker(order.getStatus(), inner);
 
         std::string items;
-        for (const MenuItemPtr& item : order.getItems()) {
+        for (MenuItem* item : order.getItems()) {
             if (!items.empty()) items += "  \xC2\xB7  ";
             items += item->getDescription();
         }
@@ -331,17 +330,17 @@ void GuiApp::drawNotificationsSection(Customer& customer) {
     for (auto it = inbox.rbegin(); it != inbox.rend(); ++it) {   // newest first
         ImVec2 row = ImGui::GetCursorScreenPos();
         dl->AddCircleFilled(ImVec2(row.x + 6.0f, row.y + 12.0f), 5.0f,
-                            ui::u32(it->isRead() ? p.border : p.primary));
+                            ui::u32(it->read ? p.border : p.primary));
         ImGui::Indent(22.0f);
-        if (it->isRead()) {
-            ui::textMutedWrapped(it->getMessage());
+        if (it->read) {
+            ui::textMutedWrapped(it->message);
         } else {
             ui::pushSemibold(0.95f);
-            ui::textWrapped(it->getMessage());
+            ui::textWrapped(it->message);
             ui::popFont();
         }
         ui::pushRegular(0.78f);
-        ui::textMuted(it->getTimeText());
+        ui::textMuted(it->time);
         ui::popFont();
         ImGui::Unindent(22.0f);
     }
@@ -360,7 +359,7 @@ void GuiApp::drawCartPanel(Customer& customer) {
     ImGui::PushStyleColor(ImGuiCol_ChildBg, p.surface);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16, 14));
     ImGui::BeginChild("cartPanel", size, ImGuiChildFlags_AlwaysUseWindowPadding);
-    bool hasItems = !customer.getCart().isEmpty();
+    bool hasItems = !customer.getCart().empty();
     const ImGuiStyle& style = ImGui::GetStyle();
     float footerHeight = hasItems ? ImGui::GetTextLineHeightWithSpacing() * 2.0f + ImGui::GetTextLineHeight() * 1.35f
                                         + 52.0f + style.ItemSpacing.y * 4.0f + 6.0f
@@ -377,9 +376,9 @@ void GuiApp::drawCartPanel(Customer& customer) {
 
 void GuiApp::drawCartSection(Customer& customer) {
     const Palette& p = Theme::colors();
-    Cart& cart = customer.getCart();
-    ui::sectionHeader("Your cart", "Decorator", cart.isEmpty() ? -1 : static_cast<int>(cart.size()));
-    if (cart.isEmpty()) {
+    const std::vector<MenuItem*>& cart = customer.getCart();
+    ui::sectionHeader("Your cart", "Decorator", cart.empty() ? -1 : static_cast<int>(cart.size()));
+    if (cart.empty()) {
         ImGui::Dummy(ImVec2(0, 20));
         ui::emptyState(Icon::Bag, "Your cart is empty", "Tap + on a dish to add it.");
         return;
@@ -387,7 +386,7 @@ void GuiApp::drawCartSection(Customer& customer) {
     const std::size_t none = static_cast<std::size_t>(-1);
     std::size_t removeIndex = none;
     for (std::size_t i = 0; i < cart.size(); i++) {
-        const MenuItemPtr& item = cart.getItems()[i];
+        MenuItem* item = cart[i];
         ImGui::PushID(static_cast<int>(i));
         float startX = ImGui::GetCursorPosX();
         float rowTop = ImGui::GetCursorPosY();
@@ -414,26 +413,24 @@ void GuiApp::drawCartSection(Customer& customer) {
         ImGui::PopID();
     }
     if (removeIndex != none) {
-        MenuItemPtr removed = cart.remove(removeIndex);
-        notify(true, "Removed " + removed->getDescription());
+        std::string removed = cart[removeIndex]->getDescription();
+        customer.removeFromCart(static_cast<int>(removeIndex));
+        notify(true, "Removed " + removed);
     }
     if (ui::softButton("Clear cart##clear", p.textMuted, ImVec2(0, 30.0f))) {
-        cart.clear();
+        customer.clearCart();
         notify(true, "Cart cleared.");
     }
 }
 
 void GuiApp::drawCheckoutSection(Customer& customer) {
     const Palette& p = Theme::colors();
-    Cart& cart = customer.getCart();
-    if (cart.isEmpty()) return;
+    if (customer.getCart().empty()) return;
 
     ImGui::Dummy(ImVec2(0, 8));
     ui::sectionHeader("Checkout", "Strategy + Composite");
-    Order preview(customer, cart.getItems());   // never placed: only used to price the options
-    CheckoutService pricing;
-    pricing.setDeliveryFeeStrategy(feeOptions_[static_cast<std::size_t>(feeChoice_)]);
-    double total = pricing.calculateTotal(preview);
+    double subtotal = customer.getCartSubtotal();
+    double total = subtotal + feeOptions_[static_cast<std::size_t>(feeChoice_)]->calculateFee(subtotal, customer.getDistanceKm());
 
     ui::icon(Icon::Pin, 16.0f, p.textMuted);
     ImGui::SameLine(0.0f, 4.0f);
@@ -443,7 +440,7 @@ void GuiApp::drawCheckoutSection(Customer& customer) {
         const DeliveryFeeStrategy& option = *feeOptions_[i];
         ImGui::PushID(static_cast<int>(i));
         if (ui::optionCard("##fee", feeChoice_ == static_cast<int>(i), option.getDescription(),
-                           money(option.calculateFee(preview)), feeIcons[i % 3])) {
+                           money(option.calculateFee(subtotal, customer.getDistanceKm())), feeIcons[i % 3])) {
             feeChoice_ = static_cast<int>(i);
         }
         ImGui::PopID();
@@ -524,18 +521,17 @@ void GuiApp::drawCheckoutSection(Customer& customer) {
 
 void GuiApp::drawCheckoutSummary(Customer& customer) {
     const Palette& p = Theme::colors();
-    Order preview(customer, customer.getCart().getItems());
-    CheckoutService pricing;
-    pricing.setDeliveryFeeStrategy(feeOptions_[static_cast<std::size_t>(feeChoice_)]);
-    double total = pricing.calculateTotal(preview);
+    double subtotal = customer.getCartSubtotal();
+    double fee = feeOptions_[static_cast<std::size_t>(feeChoice_)]->calculateFee(subtotal, customer.getDistanceKm());
+    double total = subtotal + fee;
 
     ImGui::Separator();
     ui::textMuted("Subtotal");
     ImGui::SameLine();
-    ui::textRight(money(preview.getSubtotal()));
+    ui::textRight(money(subtotal));
     ui::textMuted("Delivery");
     ImGui::SameLine();
-    ui::textRight(money(pricing.calculateDeliveryFee(preview)));
+    ui::textRight(money(fee));
     ui::pushBold(1.3f);
     ui::text("Total");
     ImGui::SameLine();

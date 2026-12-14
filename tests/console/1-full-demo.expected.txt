@@ -1,0 +1,70 @@
+Welcome to QuickBite!
+
+===== QuickBite =====
+1. Customer
+2. Kitchen
+3. Driver
+4. Admin
+5. Run the full demo (all 7 patterns)
+0. Exit
+Choose: 
+========== 1. FACTORY METHOD ==========
+The screens ask a factory for a dish; the factory decides which class to create.
+  Classic Burger  $85.00
+  Orange Juice  $25.00
+  orderItem("Z9") -> nullptr (unknown code)
+
+========== 2. DECORATOR ==========
+Each topping wraps the item and adds its own price.
+  Classic Burger + Extra Cheese  $100.00
+  Classic Burger + Extra Cheese + Bacon  $120.00
+  Classic Burger + Extra Cheese + Bacon (Large)  $156.00
+
+========== 3. SINGLETON ==========
+  m1 == m2 ? Yes (one OrderManager for every screen)
+  Orders already in it: 4
+
+========== 4. STRATEGY ==========
+Laila orders: food 181.00, lives 6 km away, wallet 100.00.
+Same order, three delivery fee strategies:
+  Flat fee 20.00 -> fee 20.00
+  By distance 5.00/km (min 10.00) -> fee 30.00
+  Free over 300.00 (else 25.00) -> fee 25.00
+Payment strategies (delivery: flat fee 20.00):
+  Wallet: FAILED - insufficient wallet balance (100.00 available).
+  Card: FAILED - card number must have 16 digits.
+
+========== 5. COMPOSITE ==========
+A split payment is made of smaller payments, but Checkout uses it like any other.
+  Wallet + Card: FAILED - card number must have 16 digits. Returned 100.00 to the wallet. Balance: 100.00.
+  Wallet after the refund: 100.00
+  Wallet + Cash: OK - Paid 100.00 from wallet. New balance: 0.00. Pay 101.00 in cash to the driver.
+
+========== 6. OBSERVER ==========
+OrderManager registers the observers, then the order notifies them.
+  [Live feed] Order #1005 (Laila) is now PLACED
+  Kitchen queue now has 2 order(s).
+  Laila's inbox: Order #1005 received. Total 201.00 (Wallet + Cash).
+
+========== 7. STATE ==========
+The order passes each action to its current state.
+  [Live feed] Order #1005 (Laila) is now PREPARING
+  Status: PREPARING
+  cancel() refused: Cannot cancel order #1005: the kitchen is already preparing it.
+  [Live feed] Order #1005 (Laila) is now READY_FOR_PICKUP
+  [Live feed] Order #1005 (Laila) is now OUT_FOR_DELIVERY
+  [Live feed] Order #1005 (Laila) is now DELIVERED
+  Status: DELIVERED
+  next() refused: Order #1005 is already delivered.
+  Sales report revenue (Observer): 545.00
+
+Demo finished. Laila and her order are now in the menus too.
+
+===== QuickBite =====
+1. Customer
+2. Kitchen
+3. Driver
+4. Admin
+5. Run the full demo (all 7 patterns)
+0. Exit
+Choose: Goodbye!

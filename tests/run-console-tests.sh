@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Plays each recorded session in tests/console/*.input.txt into the console version and compares the
 # output with *.expected.txt.
-# Sessions 1-4 cover ordering, the kitchen, driver and admin screens, sign-up and the cancel rules.
-# Session 5 covers split payments and wallet top-ups.
+#   1  the full demo of all seven patterns (menu option 5)
+#   2  order with toppings, pay by wallet, cancel, notifications, kitchen, driver, admin
+#   3  card top-up, then a split payment whose card part fails (wallet refunded), then one that works
+#   4  a new customer, an empty cart and invalid menu choices
 #
 # Usage:  tests/run-console-tests.sh [path/to/quickbite]      (default: build/bin/quickbite)
 set -u
@@ -22,7 +24,7 @@ failed=0
 for input in tests/console/*.input.txt; do
     name="$(basename "$input" .input.txt)"
     expected="tests/console/$name.expected.txt"
-    actual="$("$app" --no-color < "$input" 2>&1 | normalize)"
+    actual="$("$app" < "$input" 2>&1 | normalize)"
     if diff <(normalize < "$expected") <(printf '%s\n' "$actual") > /dev/null; then
         echo "PASS  $name"
     else

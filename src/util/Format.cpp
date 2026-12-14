@@ -4,7 +4,6 @@
 #include <cstdio>
 #include <ctime>
 
-namespace quickbite {
 
 double roundToCents(double value) {
     return std::round(value * 100.0) / 100.0;
@@ -54,4 +53,3 @@ std::string clockTime(const char* format) {
     return buffer;
 }
 
-}  // namespace quickbite

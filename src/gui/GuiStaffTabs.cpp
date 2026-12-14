@@ -9,12 +9,10 @@
 
 #include "imgui.h"
 
-#include "core/OrderManager.h"
 #include "gui/DishArt.h"
 #include "gui/GuiApp.h"
 #include "gui/Theme.h"
 #include "gui/Widgets.h"
-#include "order/state/OrderStates.h"
 #include "util/Format.h"
 
 namespace quickbite {
@@ -73,7 +71,7 @@ void bar(const std::string& label, const std::string& value, float fraction, con
 
 void GuiApp::drawTicket(Order& order, bool kitchen, float width) {
     const Palette& p = Theme::colors();
-    const Customer& customer = order.getCustomer();
+    const Customer& customer = *order.getCustomer();
     ImGui::PushID(order.getId());
     ui::beginCard(width, 14.0f);
     float inner = ui::cardInnerWidth();
@@ -95,7 +93,7 @@ void GuiApp::drawTicket(Order& order, bool kitchen, float width) {
     ImGui::Dummy(ImVec2(0, 2));
 
     if (kitchen) {
-        for (const MenuItemPtr& item : order.getItems()) {
+        for (MenuItem* item : order.getItems()) {
             float rowTop = ImGui::GetCursorPosY();
             DishArt::badge(dishCode(item), 32.0f);
             ImGui::SameLine(0.0f, 10.0f);
@@ -117,10 +115,11 @@ void GuiApp::drawTicket(Order& order, bool kitchen, float width) {
     ImGui::Dummy(ImVec2(0, 2));
 
     const char* next = nullptr;
-    if (order.isIn<PlacedState>()) next = "Start preparing##next";
-    else if (order.isIn<PreparingState>()) next = "Mark ready##next";
-    else if (order.isIn<ReadyForPickupState>()) next = "Pick up##next";
-    else if (order.isIn<OutForDeliveryState>()) next = "Mark delivered##next";
+    std::string status = order.getStatus();
+    if (status == "PLACED") next = "Start preparing##next";
+    else if (status == "PREPARING") next = "Mark ready##next";
+    else if (status == "READY_FOR_PICKUP") next = "Pick up##next";
+    else if (status == "OUT_FOR_DELIVERY") next = "Mark delivered##next";
     if (kitchen) {
         float cancelWidth = 96.0f;
         if (next && ui::primaryButton(next, ImVec2(inner - cancelWidth - ImGui::GetStyle().ItemSpacing.x, 42.0f))) {
@@ -146,8 +145,8 @@ void GuiApp::drawKitchenTab() {
 
     std::vector<Order*> fresh;
     std::vector<Order*> cooking;
-    for (Order* order : manager_.getKitchenDisplay().getQueue()) {
-        (order->isIn<PlacedState>() ? fresh : cooking).push_back(order);
+    for (Order* order : manager_->getKitchenDisplay()->getQueue()) {
+        (order->getStatus() == "PLACED" ? fresh : cooking).push_back(order);
     }
     const float spacing = 18.0f;
     float columnWidth = (ImGui::GetContentRegionAvail().x - spacing) * 0.5f;
@@ -182,8 +181,8 @@ void GuiApp::drawDriverTab() {
 
     std::vector<Order*> ready;
     std::vector<Order*> onTheWay;
-    for (Order* order : manager_.getDriverDispatcher().getPickups()) {
-        (order->isIn<ReadyForPickupState>() ? ready : onTheWay).push_back(order);
+    for (Order* order : manager_->getDriverDispatcher()->getPickups()) {
+        (order->getStatus() == "READY_FOR_PICKUP" ? ready : onTheWay).push_back(order);
     }
     const float spacing = 18.0f;
     float columnWidth = (ImGui::GetContentRegionAvail().x - spacing) * 0.5f;
@@ -215,8 +214,8 @@ void GuiApp::drawDriverTab() {
 
 void GuiApp::drawAdminTab() {
     const Palette& p = Theme::colors();
-    const SalesReport& report = manager_.getSalesReport();
-    std::vector<Order*> orders = manager_.getAllOrders();
+    const SalesReport& report = *manager_->getSalesReport();
+    std::vector<Order*> orders = manager_->getAllOrders();
     ui::sectionHeader("Today at QuickBite", "Singleton: OrderManager  +  Observer: SalesReport");
     ImGui::Dummy(ImVec2(0, 2));
 
@@ -228,7 +227,7 @@ void GuiApp::drawAdminTab() {
     };
     const Stat stats[] = {
         {"Orders", std::to_string(orders.size()), Icon::Bag, p.primary},
-        {"Active", std::to_string(manager_.countActive()), Icon::Clock, p.warning},
+        {"Active", std::to_string(manager_->countActive()), Icon::Clock, p.warning},
         {"Delivered", std::to_string(report.getDeliveredCount()), Icon::Check, p.success},
         {"Cancelled", std::to_string(report.getCancelledCount()), Icon::Cross, p.danger},
         {"Revenue", money(report.getRevenue()), Icon::Wallet, p.purple},
@@ -255,7 +254,7 @@ void GuiApp::drawAdminTab() {
     ui::textMuted("Delivered orders only");
     ImGui::Dummy(ImVec2(0, 2));
     {
-        const auto& byPayment = report.getRevenueByPayment();
+        const auto byPayment = report.getRevenueByPayment();
         double best = 0;
         for (const auto& entry : byPayment) best = std::max(best, entry.second);
         if (byPayment.empty()) ui::textMuted("No delivered orders yet.");
@@ -315,7 +314,7 @@ void GuiApp::drawAdminTab() {
             ui::popFont();
             ImGui::TableNextColumn();
             ImGui::AlignTextToFramePadding();
-            ui::text(order->getCustomer().getName());
+            ui::text(order->getCustomer()->getName());
             ImGui::TableNextColumn();
             ImGui::AlignTextToFramePadding();
             ui::statusPill(order->getStatus());
@@ -359,16 +358,16 @@ void GuiApp::drawPatternsTab() {
         Icon icon;
     };
     const PatternCard cards[] = {
-        {"Factory Method", "Creational", "MenuCategoryFactory -> MainCourseFactory, SideFactory, DrinkFactory, DessertFactory",
+        {"Factory Method", "Creational", "MenuFactory -> MainCourseFactory, SideFactory, DrinkFactory, DessertFactory",
          "Customer tab: each category chip asks its factory to create the dishes.", p.primary, Icon::Kitchen},
         {"Singleton", "Creational", "OrderManager::getInstance()",
          "Every tab reads the same orders from the one OrderManager, so all roles agree.", p.info, Icon::Sparkle},
-        {"Decorator", "Structural", "MenuItem, AddOnDecorator, FixedPriceAddOn, LargeSize and 12 toppings",
-         "Tap + on a dish: every add-on wraps it once more, and the dialog shows the chain and the price.", p.accent,
+        {"Decorator", "Structural", "MenuItem, ToppingDecorator, 12 toppings and LargeSize",
+         "Tap + on a dish: every topping wraps it once more, and the dialog shows the chain and the price.", p.accent,
          Icon::Plus},
-        {"Composite", "Structural", "PaymentStrategy, SplitPayment (composite), CashOnDelivery, CardPayment, WalletPayment",
+        {"Composite", "Structural", "PaymentStrategy, SplitPayment (composite), CashPayment, CardPayment, WalletPayment",
          "Checkout > Wallet + cash/card. If the card part fails, the wallet part is refunded.", p.purple, Icon::Split},
-        {"Strategy", "Behavioural", "DeliveryFeeStrategy (3 rules), PaymentStrategy (3 methods), CheckoutService",
+        {"Strategy", "Behavioural", "DeliveryFeeStrategy (3 rules), PaymentStrategy (3 methods), Checkout",
          "Checkout: switch the delivery rule or payment method; the total changes, the checkout code doesn't.", p.teal,
          Icon::Card},
         {"State", "Behavioural", "OrderState, PlacedState ... DeliveredState, CancelledState, Order",

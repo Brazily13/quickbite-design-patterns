@@ -1,0 +1,212 @@
+Welcome to QuickBite!
+
+===== QuickBite =====
+1. Customer
+2. Kitchen
+3. Driver
+4. Admin
+5. Run the full demo (all 7 patterns)
+0. Exit
+Choose: 
+--- Who are you? ---
+1. Ahmed
+2. Sara
+3. Omar
+4. New customer
+Choose (0 = back): 
+=== Ahmed  (wallet 150.00, cart 0, unread 0) ===
+1. Browse menu and add to cart
+2. View cart
+3. Checkout
+4. My orders
+5. Cancel an order
+6. Notifications
+7. Top up wallet
+0. Back
+Choose: 
+--- Menu ---
+1. Main Courses
+2. Sides
+3. Drinks
+4. Desserts
+Choose a category (0 = back): 
+--- Main Courses ---
+  B1  Classic Burger      85.00
+  B2  Double Burger       120.00
+  P1  Margherita Pizza    110.00
+  P2  Pepperoni Pizza     130.00
+  S1  Chicken Shawarma    65.00
+Enter an item code (0 = back): 
+  Now: Classic Burger  85.00
+  Toppings:
+    1. Extra Cheese  +15.00
+    2. Bacon  +20.00
+    3. Extra Sauce  +5.00
+    4. Jalapenos  +8.00
+    5. Large Size  x1.30
+  Add a topping (0 = done): 
+  Now: Classic Burger + Extra Cheese  100.00
+  Toppings:
+    1. Extra Cheese  +15.00
+    2. Bacon  +20.00
+    3. Extra Sauce  +5.00
+    4. Jalapenos  +8.00
+    5. Large Size  x1.30
+  Add a topping (0 = done): 
+  Now: Classic Burger + Extra Cheese + Bacon  120.00
+  Toppings:
+    1. Extra Cheese  +15.00
+    2. Bacon  +20.00
+    3. Extra Sauce  +5.00
+    4. Jalapenos  +8.00
+    5. Large Size  x1.30
+  Add a topping (0 = done): Added to cart: Classic Burger + Extra Cheese + Bacon (120.00)
+
+=== Ahmed  (wallet 150.00, cart 1, unread 0) ===
+1. Browse menu and add to cart
+2. View cart
+3. Checkout
+4. My orders
+5. Cancel an order
+6. Notifications
+7. Top up wallet
+0. Back
+Choose: 
+--- Checkout ---
+  1. Classic Burger + Extra Cheese + Bacon  120.00
+  Subtotal: 120.00
+Delivery rule:
+  1. Flat fee 20.00  -> fee 20.00
+  2. By distance 5.00/km (min 10.00)  -> fee 20.00
+  3. Free over 300.00 (else 25.00)  -> fee 25.00
+Choose (0 = back): Total to pay: 140.00
+Payment:
+  1. Cash on delivery
+  2. Card
+  3. Wallet (balance 150.00)
+  4. Wallet + cash/card
+Choose (0 = back):   [Live feed] Order #1005 (Ahmed) is now PLACED
+Order #1005 placed! Paid 140.00 from wallet. New balance: 10.00.
+
+=== Ahmed  (wallet 10.00, cart 0, unread 1) ===
+1. Browse menu and add to cart
+2. View cart
+3. Checkout
+4. My orders
+5. Cancel an order
+6. Notifications
+7. Top up wallet
+0. Back
+Choose: 
+--- My orders ---
+  #1005  PLACED              Ahmed  total 140.00  (Wallet)
+      - Classic Burger + Extra Cheese + Bacon
+
+=== Ahmed  (wallet 10.00, cart 0, unread 1) ===
+1. Browse menu and add to cart
+2. View cart
+3. Checkout
+4. My orders
+5. Cancel an order
+6. Notifications
+7. Top up wallet
+0. Back
+Choose: Order number to cancel (0 = back):   [Live feed] Order #1005 (Ahmed) is now CANCELLED
+Order #1005 cancelled.
+
+=== Ahmed  (wallet 10.00, cart 0, unread 2) ===
+1. Browse menu and add to cart
+2. View cart
+3. Checkout
+4. My orders
+5. Cancel an order
+6. Notifications
+7. Top up wallet
+0. Back
+Choose: 
+--- Notifications ---
+  17:46  [new] Order #1005 received. Total 140.00 (Wallet).
+  17:46  [new] Order #1005 was cancelled.
+
+=== Ahmed  (wallet 10.00, cart 0, unread 0) ===
+1. Browse menu and add to cart
+2. View cart
+3. Checkout
+4. My orders
+5. Cancel an order
+6. Notifications
+7. Top up wallet
+0. Back
+Choose: 
+===== QuickBite =====
+1. Customer
+2. Kitchen
+3. Driver
+4. Admin
+5. Run the full demo (all 7 patterns)
+0. Exit
+Choose: 
+=== Kitchen (list kept by the KitchenDisplay observer) ===
+  #1004  PREPARING           Sara  total 197.50  (Wallet)
+      - Margherita Pizza + Extra Cheese (Large)
+      - Soda
+Order number to move forward (0 = back):   [Live feed] Order #1004 (Sara) is now READY_FOR_PICKUP
+
+===== QuickBite =====
+1. Customer
+2. Kitchen
+3. Driver
+4. Admin
+5. Run the full demo (all 7 patterns)
+0. Exit
+Choose: 
+=== Driver (list kept by the DriverDispatcher observer) ===
+  #1003  READY_FOR_PICKUP    Omar  total 163.00  (Cash)
+      - Chicken Shawarma + Jalapenos
+      - Fries
+      - Soda
+      to 88 Corniche Rd. (9 km)
+  #1004  READY_FOR_PICKUP    Sara  total 197.50  (Wallet)
+      - Margherita Pizza + Extra Cheese (Large)
+      - Soda
+      to 5 Tahrir Sq. (2 km)
+Order number to move forward (0 = back):   [Live feed] Order #1003 (Omar) is now OUT_FOR_DELIVERY
+
+===== QuickBite =====
+1. Customer
+2. Kitchen
+3. Driver
+4. Admin
+5. Run the full demo (all 7 patterns)
+0. Exit
+Choose: 
+=== Admin (numbers kept by the SalesReport observer) ===
+  Orders: 5, active: 2, delivered: 1, cancelled: 2
+  Revenue: 344.00
+    Card: 344.00
+All orders:
+  #1001  DELIVERED           Sara  total 344.00  (Card)
+      - Double Burger + Bacon
+      - Double Burger + Bacon
+      - Fries (Large)
+      - Orange Juice
+  #1002  CANCELLED           Omar  total 70.00  (Cash)
+      - Cheesecake
+  #1003  OUT_FOR_DELIVERY    Omar  total 163.00  (Cash)
+      - Chicken Shawarma + Jalapenos
+      - Fries
+      - Soda
+  #1004  READY_FOR_PICKUP    Sara  total 197.50  (Wallet)
+      - Margherita Pizza + Extra Cheese (Large)
+      - Soda
+  #1005  CANCELLED           Ahmed  total 140.00  (Wallet)
+      - Classic Burger + Extra Cheese + Bacon
+
+===== QuickBite =====
+1. Customer
+2. Kitchen
+3. Driver
+4. Admin
+5. Run the full demo (all 7 patterns)
+0. Exit
+Choose: Goodbye!

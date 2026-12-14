@@ -12,9 +12,43 @@
 #include "gui/GuiApp.h"
 #include "gui/Theme.h"
 
+#ifdef __EMSCRIPTEN__
+// Browser build (Emscripten): the page calls drawOneFrame() itself, so there is no while loop.
+#include <emscripten.h>
+#include <GLFW/emscripten_glfw3.h>
+#endif
+
 static void onGlfwError(int error, const char* description) {
     std::fprintf(stderr, "GLFW error %d: %s\n", error, description);
 }
+
+// Draws one frame of the app. The desktop loop and the browser both call this.
+static void drawOneFrame(GLFWwindow* window, quickbite::gui::GuiApp& app) {
+    ImGui_ImplOpenGL3_NewFrame();
+    ImGui_ImplGlfw_NewFrame();
+    ImGui::NewFrame();
+    app.drawFrame();
+    ImGui::Render();
+
+    int width = 0;
+    int height = 0;
+    glfwGetFramebufferSize(window, &width, &height);
+    glViewport(0, 0, width, height);
+    const ImVec4& background = quickbite::gui::Theme::colors().background;
+    glClearColor(background.x, background.y, background.z, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+    glfwSwapBuffers(window);
+}
+
+#ifdef __EMSCRIPTEN__
+static GLFWwindow* webWindow = nullptr;
+static quickbite::gui::GuiApp* webApp = nullptr;
+static void browserFrame() {
+    glfwPollEvents();
+    drawOneFrame(webWindow, *webApp);
+}
+#endif
 
 int main(int, char**) {
     glfwSetErrorCallback(onGlfwError);
@@ -22,7 +56,13 @@ int main(int, char**) {
         return 1;
     }
 
-#if defined(__APPLE__)
+#if defined(__EMSCRIPTEN__)
+    // Browsers use WebGL 2, which is OpenGL ES 3.0.
+    const char* glslVersion = "#version 300 es";
+    glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_ES_API);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
+#elif defined(__APPLE__)
     // macOS needs a "core profile" OpenGL 3.2 context.
     const char* glslVersion = "#version 150";
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
@@ -44,8 +84,12 @@ int main(int, char**) {
         glfwTerminate();
         return 1;
     }
+#ifdef __EMSCRIPTEN__
+    emscripten_glfw_make_canvas_resizable(window, "window", nullptr);   // fill the browser tab
+#else
     glfwSetWindowSizeLimits(window, static_cast<int>(1240 * scale), static_cast<int>(720 * scale),
                             GLFW_DONT_CARE, GLFW_DONT_CARE);
+#endif
     glfwMakeContextCurrent(window);
     glfwSwapInterval(1);   // vsync
 
@@ -63,6 +107,14 @@ int main(int, char**) {
     ImGui_ImplGlfw_InitForOpenGL(window, true);
     ImGui_ImplOpenGL3_Init(glslVersion);
 
+#ifdef __EMSCRIPTEN__
+    ImGui_ImplGlfw_InstallEmscriptenCallbacks(window, "#canvas");
+    webWindow = window;
+    webApp = new quickbite::gui::GuiApp();
+    emscripten_set_main_loop(browserFrame, 0, true);   // runs until the tab is closed
+    return 0;
+#endif
+
     {
         quickbite::gui::GuiApp app;
         while (!glfwWindowShouldClose(window)) {
@@ -71,22 +123,7 @@ int main(int, char**) {
                 ImGui_ImplGlfw_Sleep(10);
                 continue;
             }
-
-            ImGui_ImplOpenGL3_NewFrame();
-            ImGui_ImplGlfw_NewFrame();
-            ImGui::NewFrame();
-            app.drawFrame();
-            ImGui::Render();
-
-            int width = 0;
-            int height = 0;
-            glfwGetFramebufferSize(window, &width, &height);
-            glViewport(0, 0, width, height);
-            const ImVec4& background = quickbite::gui::Theme::colors().background;
-            glClearColor(background.x, background.y, background.z, 1.0f);
-            glClear(GL_COLOR_BUFFER_BIT);
-            ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-            glfwSwapBuffers(window);
+            drawOneFrame(window, app);
         }
     }
 

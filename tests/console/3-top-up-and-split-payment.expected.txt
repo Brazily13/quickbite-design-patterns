@@ -1,0 +1,198 @@
+Welcome to QuickBite!
+
+===== QuickBite =====
+1. Customer
+2. Kitchen
+3. Driver
+4. Admin
+5. Run the full demo (all 7 patterns)
+0. Exit
+Choose: 
+--- Who are you? ---
+1. Ahmed
+2. Sara
+3. Omar
+4. New customer
+Choose (0 = back): 
+=== Omar  (wallet 0.00, cart 0, unread 5) ===
+1. Browse menu and add to cart
+2. View cart
+3. Checkout
+4. My orders
+5. Cancel an order
+6. Notifications
+7. Top up wallet
+0. Back
+Choose: 
+--- Top up wallet (card only) ---
+Amount (10.00 to 5,000.00): Card number: Charged 100.00 to card **** 4242 (simulated). Added to Omar's wallet. New balance: 100.00.
+
+=== Omar  (wallet 100.00, cart 0, unread 6) ===
+1. Browse menu and add to cart
+2. View cart
+3. Checkout
+4. My orders
+5. Cancel an order
+6. Notifications
+7. Top up wallet
+0. Back
+Choose: 
+--- Menu ---
+1. Main Courses
+2. Sides
+3. Drinks
+4. Desserts
+Choose a category (0 = back): 
+--- Drinks ---
+  D1  Soda                15.00
+  D2  Orange Juice        25.00
+  D3  Water               10.00
+Enter an item code (0 = back): 
+  Now: Soda  15.00
+  Toppings:
+    1. Extra Ice  +2.00
+    2. Lemon Slice  +3.00
+    3. Fresh Mint  +4.00
+    4. Large Size  x1.30
+  Add a topping (0 = done): 
+  Now: Soda + Extra Ice  17.00
+  Toppings:
+    1. Extra Ice  +2.00
+    2. Lemon Slice  +3.00
+    3. Fresh Mint  +4.00
+    4. Large Size  x1.30
+  Add a topping (0 = done): Added to cart: Soda + Extra Ice (17.00)
+
+=== Omar  (wallet 100.00, cart 1, unread 6) ===
+1. Browse menu and add to cart
+2. View cart
+3. Checkout
+4. My orders
+5. Cancel an order
+6. Notifications
+7. Top up wallet
+0. Back
+Choose: 
+--- Menu ---
+1. Main Courses
+2. Sides
+3. Drinks
+4. Desserts
+Choose a category (0 = back): 
+--- Main Courses ---
+  B1  Classic Burger      85.00
+  B2  Double Burger       120.00
+  P1  Margherita Pizza    110.00
+  P2  Pepperoni Pizza     130.00
+  S1  Chicken Shawarma    65.00
+Enter an item code (0 = back): 
+  Now: Chicken Shawarma  65.00
+  Toppings:
+    1. Extra Cheese  +15.00
+    2. Bacon  +20.00
+    3. Extra Sauce  +5.00
+    4. Jalapenos  +8.00
+    5. Large Size  x1.30
+  Add a topping (0 = done): Added to cart: Chicken Shawarma (65.00)
+
+=== Omar  (wallet 100.00, cart 2, unread 6) ===
+1. Browse menu and add to cart
+2. View cart
+3. Checkout
+4. My orders
+5. Cancel an order
+6. Notifications
+7. Top up wallet
+0. Back
+Choose: 
+--- Checkout ---
+  1. Soda + Extra Ice  17.00
+  2. Chicken Shawarma  65.00
+  Subtotal: 82.00
+Delivery rule:
+  1. Flat fee 20.00  -> fee 20.00
+  2. By distance 5.00/km (min 10.00)  -> fee 45.00
+  3. Free over 300.00 (else 25.00)  -> fee 25.00
+Choose (0 = back): Total to pay: 127.00
+Payment:
+  1. Cash on delivery
+  2. Card
+  3. Wallet (balance 100.00)
+  4. Wallet + cash/card
+Choose (0 = back): Amount from the wallet: Pay the rest by  1. Cash  2. Card: Card number: Payment failed: card number must have 16 digits. Returned 50.00 to the wallet. Balance: 100.00. Your cart is unchanged.
+
+=== Omar  (wallet 100.00, cart 2, unread 6) ===
+1. Browse menu and add to cart
+2. View cart
+3. Checkout
+4. My orders
+5. Cancel an order
+6. Notifications
+7. Top up wallet
+0. Back
+Choose: 
+--- Checkout ---
+  1. Soda + Extra Ice  17.00
+  2. Chicken Shawarma  65.00
+  Subtotal: 82.00
+Delivery rule:
+  1. Flat fee 20.00  -> fee 20.00
+  2. By distance 5.00/km (min 10.00)  -> fee 45.00
+  3. Free over 300.00 (else 25.00)  -> fee 25.00
+Choose (0 = back): Total to pay: 102.00
+Payment:
+  1. Cash on delivery
+  2. Card
+  3. Wallet (balance 100.00)
+  4. Wallet + cash/card
+Choose (0 = back): Amount from the wallet: Pay the rest by  1. Cash  2. Card:   [Live feed] Order #1005 (Omar) is now PLACED
+Order #1005 placed! Paid 50.00 from wallet. New balance: 50.00. Pay 52.00 in cash to the driver.
+
+=== Omar  (wallet 50.00, cart 0, unread 7) ===
+1. Browse menu and add to cart
+2. View cart
+3. Checkout
+4. My orders
+5. Cancel an order
+6. Notifications
+7. Top up wallet
+0. Back
+Choose: 
+--- Your cart ---
+  Your cart is empty.
+
+=== Omar  (wallet 50.00, cart 0, unread 7) ===
+1. Browse menu and add to cart
+2. View cart
+3. Checkout
+4. My orders
+5. Cancel an order
+6. Notifications
+7. Top up wallet
+0. Back
+Choose: 
+--- Menu ---
+1. Main Courses
+2. Sides
+3. Drinks
+4. Desserts
+Choose a category (0 = back): 
+=== Omar  (wallet 50.00, cart 0, unread 7) ===
+1. Browse menu and add to cart
+2. View cart
+3. Checkout
+4. My orders
+5. Cancel an order
+6. Notifications
+7. Top up wallet
+0. Back
+Choose: 
+===== QuickBite =====
+1. Customer
+2. Kitchen
+3. Driver
+4. Admin
+5. Run the full demo (all 7 patterns)
+0. Exit
+Choose: 
+Goodbye!

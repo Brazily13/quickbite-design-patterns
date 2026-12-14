@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-#include "notification/OrderObserver.h"
+#include "patterns/Observer.h"
 
 namespace quickbite {
 namespace gui {
@@ -11,7 +11,7 @@ namespace gui {
 /**
  * Observer pattern - CONCRETE OBSERVER for the window version: keeps the latest status of every
  * order for the "Live feed" panel. When an order changes, its one line is updated and moves to the
- * top, so the feed never repeats old steps. Like the console LiveFeedObserver, it was added without
+ * top, so the feed never repeats old steps. Like the console LiveFeed, it was added without
  * changing Order or any other pattern class.
  */
 class GuiLiveFeed : public OrderObserver {
@@ -23,7 +23,7 @@ public:
         std::string status;     // the order's current status only
     };
 
-    void update(Order& order) override;
+    void update(Order* order) override;
 
     /** One entry per order, the most recently changed order last. */
     const std::vector<Entry>& getEntries() const { return entries_; }

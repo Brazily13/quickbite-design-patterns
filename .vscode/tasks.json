@@ -53,7 +53,7 @@
         },
         {
             "label": "QuickBite: run console tests",
-            "detail": "Checks the console output against the recorded sessions",
+            "detail": "Plays the recorded console sessions and checks the output",
             "type": "process",
             "command": "bash",
             "args": ["tests/run-console-tests.sh", "build/bin/quickbite"],

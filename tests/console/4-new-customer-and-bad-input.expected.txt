@@ -1,0 +1,83 @@
+Welcome to QuickBite!
+
+===== QuickBite =====
+1. Customer
+2. Kitchen
+3. Driver
+4. Admin
+5. Run the full demo (all 7 patterns)
+0. Exit
+Choose: 
+--- Who are you? ---
+1. Ahmed
+2. Sara
+3. Omar
+4. New customer
+Choose (0 = back): Name: Delivery address: Distance in km: Welcome, Nour! Top up your wallet from the customer menu (option 7).
+
+=== Nour  (wallet 0.00, cart 0, unread 0) ===
+1. Browse menu and add to cart
+2. View cart
+3. Checkout
+4. My orders
+5. Cancel an order
+6. Notifications
+7. Top up wallet
+0. Back
+Choose: 
+--- Your cart ---
+  Your cart is empty.
+
+=== Nour  (wallet 0.00, cart 0, unread 0) ===
+1. Browse menu and add to cart
+2. View cart
+3. Checkout
+4. My orders
+5. Cancel an order
+6. Notifications
+7. Top up wallet
+0. Back
+Choose: 
+--- Checkout ---
+  Your cart is empty.
+
+=== Nour  (wallet 0.00, cart 0, unread 0) ===
+1. Browse menu and add to cart
+2. View cart
+3. Checkout
+4. My orders
+5. Cancel an order
+6. Notifications
+7. Top up wallet
+0. Back
+Choose: Please choose a number from the menu.
+
+=== Nour  (wallet 0.00, cart 0, unread 0) ===
+1. Browse menu and add to cart
+2. View cart
+3. Checkout
+4. My orders
+5. Cancel an order
+6. Notifications
+7. Top up wallet
+0. Back
+Choose: Please choose a number from the menu.
+
+=== Nour  (wallet 0.00, cart 0, unread 0) ===
+1. Browse menu and add to cart
+2. View cart
+3. Checkout
+4. My orders
+5. Cancel an order
+6. Notifications
+7. Top up wallet
+0. Back
+Choose: 
+===== QuickBite =====
+1. Customer
+2. Kitchen
+3. Driver
+4. Admin
+5. Run the full demo (all 7 patterns)
+0. Exit
+Choose: Goodbye!

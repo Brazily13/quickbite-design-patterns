@@ -6,10 +6,13 @@ share the same pattern code:
 - **Window version** (`quickbite_gui`), built with [Dear ImGui](https://github.com/ocornut/imgui):
   a warm, colourful app with dish illustrations, an order tracker, Kitchen and Driver boards, an Admin
   dashboard, a live feed and a dark mode.
-- **Console version** (`quickbite`), with numbered text menus.
+- **Console version** (`quickbite`), with numbered text menus and a **full demo** of every pattern
+  (option 5, or run `quickbite --demo`).
 
 Patterns used: **Factory Method, Singleton, Decorator, Composite, State, Observer, Strategy**.
-Design notes are in [DESIGN.md](DESIGN.md). UML diagrams (a full class diagram, one per pattern, and
+All the pattern code is in [`src/patterns/`](src/patterns/), one file per pattern, written in the same
+simple style as the SET 412 labs. [DESIGN.md](DESIGN.md) is the discussion guide: which lab each pattern
+follows, which class plays which role, and likely questions. UML diagrams (a full class diagram, one per pattern, and
 the order state machine) are in [docs/uml/](docs/uml/README.md).
 
 ![QuickBite window: menu, cart and checkout](docs/screenshots/1-customer.png)
@@ -106,7 +109,6 @@ font, so you can copy them to another Windows PC (for example a lab PC) and doub
 | *No CMAKE_CXX_COMPILER could be found* or *could not find any instance of Visual Studio* | Open the **Visual Studio Installer**, click **Modify**, and tick **Desktop development with C++**. |
 | `'cmake' is not recognized` (command line) | Use **Developer PowerShell for VS 2022**, or reinstall CMake with *Add to PATH* ticked. |
 | The window version prints *Could not open a window* | Update the graphics driver. In a virtual machine, turn on 3D acceleration. The console version always works. |
-| The console shows codes like `[32m` instead of colours | Use Windows Terminal, or run `quickbite.exe --no-color`. |
 | *Windows protected your PC* when opening an `.exe` copied from another PC | Click **More info → Run anyway**. |
 
 Every push to GitHub is built and tested on Windows and Linux by GitHub Actions (the **Actions** tab).
@@ -173,8 +175,8 @@ To skip the window version and its OpenGL dependency, configure with `-DQUICKBIT
 | Wallet | Paid from the customer's wallet balance. Fails if the balance is too low. |
 | **Wallet + cash/card** | Choose how much to take from the wallet; the rest is paid in cash or by card. If the card part fails, the wallet part is given back automatically. (**Composite** pattern) |
 
-**Wallet top-up is by card only.** In the window, tap **+ Top up** in the wallet strip; in the
-console, it is option 7 of the customer menu. A top-up is 10.00 to 5,000.00 and the customer gets a
+**Wallet top-up is by card only** (`WalletTopUp` takes a `CardPayment*`). In the window, tap
+**+ Top up** in the wallet strip; in the console, it is option 7 of the customer menu. A top-up is 10.00 to 5,000.00 and the customer gets a
 notification. New customers start with an empty wallet and can top it up by card when they sign up.
 
 ---
@@ -184,37 +186,38 @@ notification. New customers start with an empty wallet and can top it up by card
 ```
 CMakeLists.txt
 src/
+├── patterns/      THE PATTERNS, one file each (start here)
+│   ├── MenuItem.h          Product / Component shared by Factory Method and Decorator
+│   ├── FactoryMethod.h     MenuFactory + 4 category factories + 13 dishes
+│   ├── Decorator.h         ToppingDecorator + 13 toppings (+ ToppingFactory helper)
+│   ├── Singleton.h/.cpp    OrderManager
+│   ├── State.h/.cpp        OrderState + 6 states
+│   ├── Observer.h/.cpp     OrderObserver, OrderSubject + 4 observers
+│   ├── Strategy.h          PaymentStrategy + 3, DeliveryFeeStrategy + 3, Checkout, WalletTopUp
+│   ├── Composite.h         SplitPayment
+│   ├── Order.h/.cpp        Order: State context + Observer subject
+│   ├── Customer.h          wallet, cart, inbox
+│   └── SeedData.h/.cpp     the sample customers and orders
 ├── util/          Format: money, trimming, clock time
-├── core/          OrderManager (Singleton), Customer, Notification, SeedData
-├── menu/          MenuItem
-│   ├── items/     the 13 dishes
-│   ├── factory/   MenuCategoryFactory + 4 category factories (Factory Method)
-│   └── addons/    AddOnDecorator, FixedPriceAddOn, LargeSize, 12 toppings, AddOn (Decorator)
-├── order/         Order, Cart, OrderSubject
-│   └── state/     OrderState + 6 states (State)
-├── notification/  OrderObserver + 4 observers (Observer)
-├── payment/       PaymentStrategy + 3 methods, CheckoutService (Strategy),
-│                  SplitPayment (Composite), WalletTopUpService
-├── delivery/      DeliveryFeeStrategy + 3 fee rules (Strategy)
-├── console/       console screens + LiveFeedObserver + main.cpp
+├── console/       main.cpp (menus + LiveFeed observer), Demo.cpp (the full pattern demo)
 └── gui/           the window: GuiApp (3 files), Theme, Widgets, DishArt, GuiLiveFeed + main.cpp
 tests/             recorded console sessions + run-console-tests.sh
 third_party/       Dear ImGui 1.93.1 (MIT), GLFW 3.5.1 (zlib) and the Poppins font (OFL), with their licences
 docs/              UML diagrams and screenshots
 ```
 
-Everything in `src/` except `console/` and `gui/` is built into one library, `quickbite_core`, which
-does no input or output. Both front ends use that library unchanged.
+`src/patterns/` and `src/util/` are built into one library, `quickbite_core`, which does no input or
+output. Both front ends use it unchanged.
 
 ## Who owns what
 
-| Member | Pattern | Files (in `src/`) |
-|--------|---------|-------------------|
-| 1 | Factory Method + Singleton | `menu/MenuItem.h`, `menu/items/*`, `menu/factory/*`, `core/OrderManager.*` |
-| 2 | Decorator + Composite | `menu/addons/*`, `payment/SplitPayment.*` |
-| 3 | State | `order/Order.*` (context part), `order/state/*` |
-| 4 | Observer | `order/OrderSubject.h`, `notification/*`, `console/LiveFeedObserver.*`, `gui/GuiLiveFeed.*`, `core/Notification.*` |
-| 5 | Strategy | `payment/*` (except `SplitPayment`), `delivery/*` |
+| Member | Pattern | Files (in `src/patterns/`) |
+|--------|---------|----------------------------|
+| 1 | Factory Method + Singleton | `MenuItem.h`, `FactoryMethod.h`, `Singleton.h/.cpp` |
+| 2 | Decorator + Composite | `Decorator.h`, `Composite.h` |
+| 3 | State | `State.h/.cpp`, `Order.h/.cpp` (context part) |
+| 4 | Observer | `Observer.h/.cpp`, `Order.h/.cpp` (subject part), `LiveFeed` in `console/main.cpp`, `gui/GuiLiveFeed.*` |
+| 5 | Strategy | `Strategy.h` |
 | All | User interface | `console/*` and `gui/*`: each member presents the part that uses their pattern |
 
 ## Demo script (window version, about 6 minutes)
@@ -248,10 +251,10 @@ The console version runs the same demo through its numbered menus.
 
 ## Easy extensions to mention in the presentation
 
-- New dish: one small class in `menu/items/MenuItems.h` and one line in its factory's `createItem()`.
-- New add-on: one `FixedPriceAddOn` subclass, one `AddOn` value with its three `case` lines, then list
-  it in `getAddOns()` of the categories where it fits.
-- New payment method (e.g. Fawry): one class that implements `PaymentStrategy`. It can be used on its own
+- New dish: one small class in `FactoryMethod.h` and one `else if` in its factory's `createItem()`.
+- New topping: one decorator class in `Decorator.h`, one line in `ToppingFactory`, then list it in
+  `getToppings()` of the categories where it fits.
+- New payment method (e.g. Fawry): one class that extends `PaymentStrategy`. It can be used on its own
   or as a part of a split payment straight away.
 - Split three ways (wallet + gift card + cash): add one more part to the `SplitPayment`; nothing else changes.
 - SMS notifications, or a wallet refund on cancel: one new `OrderObserver`.
@@ -260,6 +263,7 @@ The console version runs the same demo through its numbered menus.
 
 ## Tests
 
-`tests/run-console-tests.sh` (or the VS Code task *QuickBite: run console tests*) plays five recorded
-console sessions and checks the output line by line. Sessions 1–4 cover ordering, the kitchen, driver
-and admin screens, sign-up, and the cancel rules; session 5 covers split payments and top-ups.
+`tests/run-console-tests.sh` (or the VS Code task *QuickBite: run console tests*) plays four recorded
+console sessions and checks the output line by line: the full demo, an order through kitchen, driver
+and admin, a card top-up with split payments (including a failed card part that refunds the wallet),
+and a new customer with invalid input.

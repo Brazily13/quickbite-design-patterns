@@ -10,18 +10,12 @@
 
 #include "imgui.h"
 
-#include "core/OrderManager.h"
-#include "core/SeedData.h"
-#include "delivery/DeliveryFeeStrategies.h"
 #include "gui/DishArt.h"
 #include "gui/Theme.h"
 #include "gui/Widgets.h"
-#include "menu/factory/CategoryFactories.h"
-#include "order/state/OrderStates.h"
-#include "payment/CheckoutService.h"
-#include "payment/PaymentStrategies.h"
-#include "payment/SplitPayment.h"
-#include "payment/WalletTopUpService.h"
+#include "patterns/Composite.h"
+#include "patterns/Decorator.h"
+#include "patterns/SeedData.h"
 #include "util/Format.h"
 
 namespace quickbite {
@@ -81,23 +75,25 @@ bool dialogTitle(const std::string& title, Icon iconKind) {
 // Setup
 // =============================================================================================
 
-GuiApp::GuiApp() : manager_(OrderManager::getInstance()), liveFeed_(std::make_shared<GuiLiveFeed>()) {
-    menu_.push_back(std::make_unique<MainCourseFactory>());
-    menu_.push_back(std::make_unique<SideFactory>());
-    menu_.push_back(std::make_unique<DrinkFactory>());
-    menu_.push_back(std::make_unique<DessertFactory>());
-    for (const auto& factory : menu_) {
-        for (const auto& entry : factory->getMenu()) {
-            dishCodes_[entry.second->getName()] = entry.first;
+GuiApp::GuiApp() : manager_(OrderManager::getInstance()) {
+    menu_.push_back(new MainCourseFactory());
+    menu_.push_back(new SideFactory());
+    menu_.push_back(new DrinkFactory());
+    menu_.push_back(new DessertFactory());
+    for (MenuFactory* factory : menu_) {
+        for (const std::string& code : factory->getItemCodes()) {
+            MenuItem* dish = factory->orderItem(code);
+            dishCodes_[dish->getName()] = code;
+            delete dish;
         }
     }
 
-    feeOptions_.push_back(std::make_shared<FlatFee>(20.00));
-    feeOptions_.push_back(std::make_shared<DistanceBasedFee>(5.00, 10.00));
-    feeOptions_.push_back(std::make_shared<FreeAboveThreshold>(300.00, 25.00));
+    feeOptions_.push_back(new FlatFee(20.00));
+    feeOptions_.push_back(new DistanceFee(5.00, 10.00));
+    feeOptions_.push_back(new FreeDeliveryOver(300.00, 25.00));
 
-    SeedData::load(customers_);
-    manager_.addGlobalObserver(liveFeed_);   // from now on every status change reaches the live feed
+    loadSeedData(customers_);
+    manager_->addObserverToAllOrders(&liveFeed_);   // from now on every status change reaches the live feed
 }
 
 void GuiApp::setUpStyle() {
@@ -218,8 +214,8 @@ void GuiApp::drawHeader() {
     if (ImGui::IsItemHovered()) ImGui::SetTooltip(darkMode_ ? "Light mode" : "Dark mode");
 
     const std::string stats[] = {std::to_string(customers_.size()) + " customers",
-                                 std::to_string(manager_.countActive()) + " active",
-                                 std::to_string(manager_.getAllOrders().size()) + " orders"};
+                                 std::to_string(manager_->countActive()) + " active",
+                                 std::to_string(manager_->getAllOrders().size()) + " orders"};
     ui::pushSemibold(0.9f);
     x -= 12.0f;
     for (const std::string& stat : stats) {
@@ -245,8 +241,8 @@ void GuiApp::drawNavigation() {
     };
     const NavItem items[] = {
         {"Customer##nav", Icon::User, 0},
-        {"Kitchen##nav", Icon::Kitchen, static_cast<int>(manager_.getKitchenDisplay().getQueue().size())},
-        {"Driver##nav", Icon::Scooter, static_cast<int>(manager_.getDriverDispatcher().getPickups().size())},
+        {"Kitchen##nav", Icon::Kitchen, static_cast<int>(manager_->getKitchenDisplay()->getQueue().size())},
+        {"Driver##nav", Icon::Scooter, static_cast<int>(manager_->getDriverDispatcher()->getPickups().size())},
         {"Admin##nav", Icon::Chart, 0},
         {"How it works##nav", Icon::Bulb, 0},
     };
@@ -280,7 +276,7 @@ void GuiApp::drawLiveFeed() {
     ui::textMutedWrapped("The latest status of each order. When an order changes, its line updates and jumps to the top.");
     ImGui::Dummy(ImVec2(0, 6));
 
-    const std::vector<GuiLiveFeed::Entry>& entries = liveFeed_->getEntries();
+    const std::vector<GuiLiveFeed::Entry>& entries = liveFeed_.getEntries();
     if (entries.empty()) {
         ui::emptyState(Icon::Bell, "All quiet", "Place an order to see it here.");
         return;
@@ -370,13 +366,13 @@ void GuiApp::drawCustomizePopup() {
     bool open = ImGui::BeginPopupModal("Customize item", nullptr, flags);
     ImGui::PopStyleVar();
     if (!open) return;
-    if (customizeSteps_.empty() || !customizeFactory_) {
+    if (!customized_ || !customizeFactory_) {
         ImGui::CloseCurrentPopup();
         ImGui::EndPopup();
         return;
     }
     Customer& customer = *customers_[selectedCustomer_];
-    MenuItemPtr current = customizeSteps_.back();
+    MenuItem* current = customized_;
 
     if (dialogTitle("Make it yours", Icon::Sparkle)) ImGui::CloseCurrentPopup();
 
@@ -395,40 +391,42 @@ void GuiApp::drawCustomizePopup() {
     ImGui::Dummy(ImVec2(0, 4));
     ui::patternTag("Decorator chain, outermost first");
     std::string chain;
-    for (auto it = appliedAddOns_.rbegin(); it != appliedAddOns_.rend(); ++it) {
-        chain += getLabel(*it) + "  \xC2\xBB  ";
+    for (auto it = appliedToppings_.rbegin(); it != appliedToppings_.rend(); ++it) {
+        chain += *it + "  \xC2\xBB  ";
     }
-    chain += customizeSteps_.front()->getName();
+    chain += current->getName();
     ui::pushSemibold(0.92f);
     ui::textWrapped(chain);
     ui::popFont();
 
     ImGui::Dummy(ImVec2(0, 6));
     ui::title("Add-ons for " + customizeFactory_->getCategoryName(), 1.0f);
-    std::vector<AddOn> addOns = customizeFactory_->getAddOns();
+    std::vector<std::string> toppings = customizeFactory_->getToppings();
     float buttonWidth = (ImGui::GetContentRegionAvail().x - ImGui::GetStyle().ItemSpacing.x) * 0.5f;
-    for (std::size_t i = 0; i < addOns.size(); i++) {
+    for (std::size_t i = 0; i < toppings.size(); i++) {
         if (i % 2 == 1) ImGui::SameLine();
-        std::string label = "+ " + getLabel(addOns[i]) + "   " + getPriceText(addOns[i]) + "##addon" + std::to_string(i);
+        std::string label = "+ " + toppings[i] + "   " + ToppingFactory::getPriceText(toppings[i]) + "##addon"
+                            + std::to_string(i);
         if (ui::softButton(label.c_str(), p.primary, ImVec2(buttonWidth, ImGui::GetFrameHeight() + 6.0f))) {
-            customizeSteps_.push_back(applyTo(addOns[i], current));   // wrap in one more decorator
-            appliedAddOns_.push_back(addOns[i]);
+            customized_ = ToppingFactory::addTopping(toppings[i], customized_);   // wrap in one more decorator
+            appliedToppings_.push_back(toppings[i]);
         }
     }
     ui::textMutedWrapped("Every tap wraps the dish in one more decorator. Tap one twice to stack it.");
 
     ImGui::Dummy(ImVec2(0, 6));
-    ImGui::BeginDisabled(appliedAddOns_.empty());
+    ImGui::BeginDisabled(appliedToppings_.empty());
     if (ui::softButton("Undo##customize", p.textMuted, ImVec2(110.0f, 46.0f))) {
-        customizeSteps_.pop_back();
-        appliedAddOns_.pop_back();
+        appliedToppings_.pop_back();
+        rebuildCustomized();   // the dish again, with every topping except the last one
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
-    std::string addLabel = "Add to cart  \xC2\xB7  " + money(customizeSteps_.back()->getPrice()) + "##addToCart";
+    std::string addLabel = "Add to cart  \xC2\xB7  " + money(customized_->getPrice()) + "##addToCart";
     if (ui::primaryButton(addLabel.c_str(), ImVec2(ImGui::GetContentRegionAvail().x, 46.0f))) {
-        MenuItemPtr finished = customizeSteps_.back();
-        customer.getCart().add(finished);
+        MenuItem* finished = customized_;
+        customized_ = nullptr;   // the cart owns it now
+        customer.addToCart(finished);
         notify(true, "Added " + finished->getDescription() + " (" + money(finished->getPrice()) + ")");
         ImGui::CloseCurrentPopup();
     }
@@ -497,7 +495,7 @@ void GuiApp::drawTopUpPopup() {
     ui::popFont();
     ui::endCard();
     ImGui::Dummy(ImVec2(0, 4));
-    ui::patternTag("Card only: WalletTopUpService takes a CardPayment");
+    ui::patternTag("Card only: WalletTopUp takes a CardPayment");
     ui::textMutedWrapped("Card payments are simulated. Use a test number such as 4242 4242 4242 4242.");
 
     float labelWidth = ImGui::CalcTextSize("Card number").x + 34.0f;
@@ -506,7 +504,7 @@ void GuiApp::drawTopUpPopup() {
     formLabel("Card number", labelWidth);
     if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
     ImGui::InputTextWithHint("##topUpCard", "16 digits", topUpCard_, sizeof topUpCard_);
-    ui::textMuted("From " + money(WalletTopUpService::MIN_AMOUNT) + " to " + money(WalletTopUpService::MAX_AMOUNT)
+    ui::textMuted("From " + money(WalletTopUp::MIN_AMOUNT) + " to " + money(WalletTopUp::MAX_AMOUNT)
                   + " per top-up.");
 
     if (!topUpError_.empty()) {
@@ -527,63 +525,76 @@ void GuiApp::drawTopUpPopup() {
 // Actions
 // =============================================================================================
 
-void GuiApp::startCustomizing(const MenuCategoryFactory& factory, const std::string& code) {
-    try {
-        MenuItemPtr item = factory.orderItem(code);   // Factory Method: the factory picks the class
-        customizeFactory_ = &factory;
-        customizeCode_ = code;
-        customizeSteps_.assign(1, item);
-        appliedAddOns_.clear();
-        openCustomize_ = true;
-    } catch (const std::invalid_argument& e) {
-        notify(false, e.what());
+void GuiApp::startCustomizing(const MenuFactory& factory, const std::string& code) {
+    customizeFactory_ = &factory;
+    customizeCode_ = code;
+    appliedToppings_.clear();
+    rebuildCustomized();
+    if (!customized_) {
+        notify(false, "Unknown item code '" + code + "' in " + factory.getCategoryName() + ".");
+        return;
+    }
+    openCustomize_ = true;
+}
+
+void GuiApp::rebuildCustomized() {
+    delete customized_;   // deletes the old dish and all its toppings
+    customized_ = customizeFactory_->orderItem(customizeCode_);   // Factory Method: the factory picks the class
+    if (!customized_) return;
+    for (const std::string& topping : appliedToppings_) {
+        customized_ = ToppingFactory::addTopping(topping, customized_);   // Decorator: wrap once per topping
     }
 }
 
-std::shared_ptr<PaymentStrategy> GuiApp::createPayment(Customer& customer, double total) {
+PaymentStrategy* GuiApp::createPayment(Customer& customer, double total) {
     switch (paymentChoice_) {
-        case 1: return std::make_shared<CardPayment>(cardNumber_);
-        case 2: return std::make_shared<WalletPayment>(customer);
+        case 1: return new CardPayment(cardNumber_);
+        case 2: return new WalletPayment(&customer);
         case 3: {   // Composite: a wallet leaf with a fixed share, plus a cash or card leaf for the rest
             double usable = roundToCents(std::min(customer.getWalletBalance(), total));
             if (usable <= 0) return nullptr;
-            auto split = std::make_shared<SplitPayment>();
-            split->addPart(std::make_shared<WalletPayment>(customer), std::max(0.01, std::min(walletShare_, usable)));
+            SplitPayment* split = new SplitPayment();
+            split->addPart(new WalletPayment(&customer), std::max(0.01, std::min(walletShare_, usable)));
             if (restChoice_ == 1) {
-                split->setRest(std::make_shared<CardPayment>(cardNumber_));
+                split->setRest(new CardPayment(cardNumber_));
             } else {
-                split->setRest(std::make_shared<CashOnDelivery>());
+                split->setRest(new CashPayment());
             }
             return split;
         }
-        default: return std::make_shared<CashOnDelivery>();
+        default: return new CashPayment();
     }
 }
 
 void GuiApp::placeOrder(Customer& customer) {
-    Cart& cart = customer.getCart();
-    if (cart.isEmpty()) {
+    if (customer.getCart().empty()) {
         notify(false, "Your cart is empty. Add something from the menu first.");
         return;
     }
-    auto order = std::make_unique<Order>(customer, cart.getItems());
-    CheckoutService checkout;
-    checkout.setDeliveryFeeStrategy(feeOptions_[static_cast<std::size_t>(feeChoice_)]);
-    std::shared_ptr<PaymentStrategy> payment = createPayment(customer, checkout.calculateTotal(*order));
+    DeliveryFeeStrategy* fee = feeOptions_[static_cast<std::size_t>(feeChoice_)];
+    double subtotal = customer.getCartSubtotal();
+    double total = subtotal + fee->calculateFee(subtotal, customer.getDistanceKm());
+    PaymentStrategy* payment = createPayment(customer, total);
     if (!payment) {
         notify(false, "The wallet is empty. Top it up first, or choose another payment method.");
         return;
     }
+    Order* order = new Order(&customer, customer.getCart());
+    Checkout checkout;
+    checkout.setDeliveryFeeStrategy(fee);
     checkout.setPaymentStrategy(payment);
-    PaymentResult result = checkout.checkout(*order);
-    if (!result.isSuccess()) {
-        notify(false, "Payment failed: " + result.getMessage() + " Choose another method.");
+    bool paid = checkout.checkout(order);
+    std::string message = checkout.getMessage();
+    delete payment;
+    if (!paid) {
+        delete order;   // the items stay in the cart
+        notify(false, "Payment failed: " + message + " Choose another method.");
         return;
     }
-    Order& placed = manager_.placeOrder(std::move(order));
-    cart.clear();
+    customer.emptyCartAfterOrder();
+    manager_->placeOrder(order);
     cardNumber_[0] = '\0';
-    notify(true, "Order " + orderRef(placed) + " placed! " + result.getMessage());
+    notify(true, "Order " + orderRef(*order) + " placed! " + message);
 }
 
 bool GuiApp::createCustomer() {
@@ -601,47 +612,40 @@ bool GuiApp::createCustomer() {
         formError_ = "Please keep the address to 30 characters or fewer.";
     } else if (!(newDistanceKm_ >= 0.1 && newDistanceKm_ <= 50)) {
         formError_ = "Distance must be from 0.1 to 50 km.";
-    } else if (!(newTopUp_ == 0 || (newTopUp_ >= WalletTopUpService::MIN_AMOUNT
-                                    && newTopUp_ <= WalletTopUpService::MAX_AMOUNT))) {
-        formError_ = "The top-up must be 0 (skip) or from " + money(WalletTopUpService::MIN_AMOUNT) + " to "
-                     + money(WalletTopUpService::MAX_AMOUNT) + ".";
+    } else if (!(newTopUp_ == 0 || (newTopUp_ >= WalletTopUp::MIN_AMOUNT && newTopUp_ <= WalletTopUp::MAX_AMOUNT))) {
+        formError_ = "The top-up must be 0 (skip) or from " + money(WalletTopUp::MIN_AMOUNT) + " to "
+                     + money(WalletTopUp::MAX_AMOUNT) + ".";
     } else {
         formError_.clear();
     }
     if (!formError_.empty()) return false;
 
-    std::unique_ptr<Customer> customer;
-    try {
-        customer = std::make_unique<Customer>(name, address, newDistanceKm_, 0.0);   // wallets start empty
-    } catch (const std::invalid_argument& e) {
-        formError_ = e.what();
-        return false;
-    }
+    Customer* customer = new Customer(name, address, newDistanceKm_, 0.0);   // wallets start empty
     if (newTopUp_ > 0) {   // the first top-up, by card only
         CardPayment card(newCard_);
-        PaymentResult result = WalletTopUpService().topUp(*customer, card, newTopUp_);
-        if (!result.isSuccess()) {
-            formError_ = "Top-up failed: " + result.getMessage();
+        WalletTopUp service;
+        if (!service.topUp(customer, &card, newTopUp_)) {
+            formError_ = "Top-up failed: " + service.getMessage();
+            delete customer;
             return false;   // nothing was charged and no account was created
         }
     }
-    customers_.push_back(std::move(customer));
+    customers_.push_back(customer);
     selectedCustomer_ = customers_.size() - 1;
-    notify(true, "Welcome, " + name + "! Your account is ready. Wallet: "
-                     + money(customers_.back()->getWalletBalance()) + ".");
+    notify(true, "Welcome, " + name + "! Your account is ready. Wallet: " + money(customer->getWalletBalance()) + ".");
     return true;
 }
 
 bool GuiApp::topUpWallet(Customer& customer) {
-    CardPayment card(topUpCard_);   // the only kind of payment WalletTopUpService accepts
-    PaymentResult result = WalletTopUpService().topUp(customer, card, topUpAmount_);
-    if (!result.isSuccess()) {
-        topUpError_ = "Top-up failed: " + result.getMessage();
+    CardPayment card(topUpCard_);   // the only kind of payment WalletTopUp accepts
+    WalletTopUp service;
+    if (!service.topUp(&customer, &card, topUpAmount_)) {
+        topUpError_ = "Top-up failed: " + service.getMessage();
         return false;
     }
     topUpError_.clear();
     topUpCard_[0] = '\0';
-    notify(true, result.getMessage());
+    notify(true, service.getMessage());
     return true;
 }
 
@@ -649,7 +653,7 @@ void GuiApp::advanceOrder(Order& order) {
     try {
         order.next();   // the current state decides what "next" means
         notify(true, orderRef(order) + " is now " + ui::statusLabel(order.getStatus()) + ".");
-    } catch (const IllegalTransition& e) {
+    } catch (const std::runtime_error& e) {
         notify(false, e.what());
     }
 }
@@ -658,20 +662,20 @@ void GuiApp::cancelOrder(Order& order) {
     try {
         order.cancel();   // the current state decides if this is allowed
         notify(true, "Order " + orderRef(order) + " cancelled.");
-    } catch (const IllegalTransition& e) {
+    } catch (const std::runtime_error& e) {
         notify(false, e.what());
     }
 }
 
 Customer* GuiApp::findCustomer(const std::string& name) const {
     std::string wanted = lowercase(trimmed(name));
-    for (const auto& customer : customers_) {
-        if (lowercase(customer->getName()) == wanted) return customer.get();
+    for (Customer* customer : customers_) {
+        if (lowercase(customer->getName()) == wanted) return customer;
     }
     return nullptr;
 }
 
-std::string GuiApp::dishCode(const MenuItemPtr& item) const {
+std::string GuiApp::dishCode(const MenuItem* item) const {
     auto found = dishCodes_.find(item->getName());   // decorators keep the dish's own name
     return found != dishCodes_.end() ? found->second : "";
 }

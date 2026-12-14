@@ -4,8 +4,8 @@ project(QuickBite VERSION 2.0.0 LANGUAGES C CXX)
 # ---------------------------------------------------------------------------------------------
 # QuickBite - Food Ordering & Delivery System
 #
-#   quickbite_core  static library: the six design patterns (no input/output code)
-#   quickbite       console version (same menus as before)
+#   quickbite_core  static library: the seven design patterns (src/patterns)
+#   quickbite       console version: menus + a full demo of every pattern
 #   quickbite_gui   window version built with Dear ImGui + GLFW (in third_party/, no install)
 # ---------------------------------------------------------------------------------------------
 
@@ -46,28 +46,14 @@ function(quickbite_warnings target)
     endif()
 endfunction()
 
-# ---------------- Core: the patterns ----------------
+# ---------------- Core: the seven patterns (src/patterns, one file per pattern) ----------------
 add_library(quickbite_core STATIC
     src/util/Format.cpp
-    src/core/Customer.cpp
-    src/core/Notification.cpp
-    src/core/OrderManager.cpp
-    src/core/SeedData.cpp
-    src/menu/addons/AddOn.cpp
-    src/menu/factory/MenuCategoryFactory.cpp
-    src/menu/factory/CategoryFactories.cpp
-    src/order/Cart.cpp
-    src/order/Order.cpp
-    src/order/state/OrderStates.cpp
-    src/notification/CustomerNotifier.cpp
-    src/notification/KitchenDisplay.cpp
-    src/notification/DriverDispatcher.cpp
-    src/notification/SalesReport.cpp
-    src/payment/PaymentStrategies.cpp
-    src/payment/SplitPayment.cpp
-    src/payment/WalletTopUpService.cpp
-    src/payment/CheckoutService.cpp
-    src/delivery/DeliveryFeeStrategies.cpp
+    src/patterns/State.cpp
+    src/patterns/Observer.cpp
+    src/patterns/Order.cpp
+    src/patterns/Singleton.cpp
+    src/patterns/SeedData.cpp
 )
 target_include_directories(quickbite_core PUBLIC src)
 quickbite_warnings(quickbite_core)
@@ -75,13 +61,7 @@ quickbite_warnings(quickbite_core)
 # ---------------- Console version ----------------
 add_executable(quickbite
     src/console/main.cpp
-    src/console/ConsoleUtils.cpp
-    src/console/ConsoleApp.cpp
-    src/console/CustomerScreen.cpp
-    src/console/KitchenScreen.cpp
-    src/console/DriverScreen.cpp
-    src/console/AdminScreen.cpp
-    src/console/LiveFeedObserver.cpp
+    src/console/Demo.cpp
 )
 target_link_libraries(quickbite PRIVATE quickbite_core)
 quickbite_warnings(quickbite)
@@ -93,9 +73,16 @@ if(QUICKBITE_BUILD_GUI)
     set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
     set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
     set(GLFW_INSTALL OFF CACHE BOOL "" FORCE)
-    add_subdirectory(third_party/glfw EXCLUDE_FROM_ALL)
-
-    find_package(OpenGL REQUIRED)
+    if(EMSCRIPTEN)
+        # Browser build: Emscripten brings its own GLFW and WebGL, see emcmake below.
+        add_library(glfw INTERFACE)
+        target_compile_options(glfw INTERFACE --use-port=contrib.glfw3)
+        target_link_options(glfw INTERFACE --use-port=contrib.glfw3)
+        add_library(OpenGL::GL INTERFACE IMPORTED)
+    else()
+        add_subdirectory(third_party/glfw EXCLUDE_FROM_ALL)
+        find_package(OpenGL REQUIRED)
+    endif()
 
     # Dear ImGui draws the buttons, tables and text with OpenGL.
     add_library(imgui STATIC
@@ -132,6 +119,14 @@ if(QUICKBITE_BUILD_GUI)
     )
     target_link_libraries(quickbite_gui PRIVATE quickbite_core imgui quickbite_fonts)
     quickbite_warnings(quickbite_gui)
+
+    if(EMSCRIPTEN)
+        # Browser build: produce quickbite_gui.html + .js + .wasm (open with a local web server).
+        set_target_properties(quickbite_gui PROPERTIES SUFFIX ".html")
+        target_link_options(quickbite_gui PRIVATE
+            -sUSE_WEBGL2=1 -sMIN_WEBGL_VERSION=2 -sALLOW_MEMORY_GROWTH=1
+            --shell-file ${CMAKE_CURRENT_SOURCE_DIR}/web/shell.html)
+    endif()
 
     if(WIN32)
         # A normal window app on Windows: no extra black console window behind it.

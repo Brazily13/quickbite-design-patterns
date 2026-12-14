@@ -6,23 +6,20 @@
 #include <string>
 #include <vector>
 
-#include "core/Customer.h"
-#include "delivery/DeliveryFeeStrategy.h"
 #include "gui/GuiLiveFeed.h"
-#include "menu/factory/MenuCategoryFactory.h"
-#include "payment/PaymentStrategy.h"
+#include "patterns/Customer.h"
+#include "patterns/FactoryMethod.h"
+#include "patterns/Order.h"
+#include "patterns/Singleton.h"
+#include "patterns/Strategy.h"
 
 namespace quickbite {
-
-class Order;
-class OrderManager;
-
 namespace gui {
 
 /**
  * The window version of QuickBite, drawn with Dear ImGui one frame at a time.
- * Like the console screens it only uses the pattern classes' public methods, so the core library
- * is shared unchanged by both front ends.
+ * Like the console version it only uses the pattern classes in src/patterns/, so both front ends
+ * share the same pattern code.
  *
  * The drawing code is split over three files:
  *   GuiApp.cpp          header bar, navigation, live feed, pop-up messages, dialogs and actions
@@ -72,23 +69,24 @@ private:
     void drawTopUpPopup();
 
     // ---- actions (GuiApp.cpp) ----
-    void startCustomizing(const MenuCategoryFactory& factory, const std::string& code);
+    void startCustomizing(const MenuFactory& factory, const std::string& code);
+    void rebuildCustomized();
     void placeOrder(Customer& customer);
-    std::shared_ptr<PaymentStrategy> createPayment(Customer& customer, double total);
+    PaymentStrategy* createPayment(Customer& customer, double total);
     bool createCustomer();
     bool topUpWallet(Customer& customer);
     void advanceOrder(Order& order);
     void cancelOrder(Order& order);
     Customer* findCustomer(const std::string& name) const;
-    std::string dishCode(const MenuItemPtr& item) const;
+    std::string dishCode(const MenuItem* item) const;
     /** Shows a short pop-up message in the bottom-right corner. */
     void notify(bool ok, const std::string& message);
 
-    OrderManager& manager_;
-    std::vector<std::unique_ptr<Customer>> customers_;
-    std::vector<std::unique_ptr<MenuCategoryFactory>> menu_;
-    std::shared_ptr<GuiLiveFeed> liveFeed_;
-    std::vector<std::shared_ptr<DeliveryFeeStrategy>> feeOptions_;
+    OrderManager* manager_;
+    std::vector<Customer*> customers_;
+    std::vector<MenuFactory*> menu_;
+    GuiLiveFeed liveFeed_;
+    std::vector<DeliveryFeeStrategy*> feeOptions_;
     std::map<std::string, std::string> dishCodes_;   // dish name -> menu code, to pick its picture
 
     int activeTab_ = CUSTOMER_TAB;
@@ -96,12 +94,12 @@ private:
     bool darkMode_ = false;
     std::size_t selectedCustomer_ = 0;
 
-    // Customize dialog (Decorator): steps_[0] is the plain dish, each later step wraps one more add-on.
+    // Customize dialog (Decorator): the dish from the factory, wrapped in the toppings chosen so far.
     bool openCustomize_ = false;
-    const MenuCategoryFactory* customizeFactory_ = nullptr;
+    const MenuFactory* customizeFactory_ = nullptr;
     std::string customizeCode_;
-    std::vector<MenuItemPtr> customizeSteps_;
-    std::vector<AddOn> appliedAddOns_;
+    MenuItem* customized_ = nullptr;
+    std::vector<std::string> appliedToppings_;
 
     // Checkout (Strategy, and Composite for a split payment)
     int feeChoice_ = 0;
