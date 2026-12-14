@@ -20,25 +20,29 @@ namespace {
 
 const float PI = 3.14159265f;
 
+// Short name for the current colours
 const Palette& pal() {
     return Theme::colors();
 }
 
-/** The part of an ImGui label that is shown: "Add##B1" -> "Add". */
+/** The visible part of an ImGui label: "Add##B1" gives "Add". */
 std::string visible(const char* label) {
     const char* hidden = std::strstr(label, "##");
     return hidden ? std::string(label, hidden) : std::string(label);
 }
 
+// White, with optional transparency
 ImVec4 white(float a = 1.0f) {
     return ImVec4(1, 1, 1, a);
 }
 
+// Shows a hand cursor when the mouse is over the last item
 void handOnHover() {
     if (ImGui::IsItemHovered()) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
 }
 
-// ---- cards: content is drawn on channel 1, the background on channel 0 once the size is known ----
+// A card being drawn. Content goes on layer 1 first; the background goes on layer 0
+// at the end, once the card's height is known.
 struct CardFrame {
     ImDrawListSplitter splitter;
     ImVec2 start;
@@ -46,9 +50,10 @@ struct CardFrame {
     float padding = 0;
     ImVec4 background;
 };
+// Open cards, innermost last (cards can be nested)
 std::vector<std::unique_ptr<CardFrame>> cardStack;
 
-/** Width from the cursor to the right edge of the current card (or of the window outside cards). */
+/** Space from the cursor to the right edge of the current card, or of the window. */
 float availableWidth() {
     float window = ImGui::GetContentRegionAvail().x;
     if (cardStack.empty()) return window;
@@ -66,7 +71,7 @@ float availableWidth() {
 ImU32 u32(const ImVec4& color, float alphaScale) {
     ImVec4 c = color;
     c.w *= alphaScale;
-    return ImGui::GetColorU32(c);   // also applies the global alpha (dimmed when disabled)
+    return ImGui::GetColorU32(c);   // also fades it when the widget is disabled
 }
 
 ImVec4 mix(const ImVec4& a, const ImVec4& b, float t) {
@@ -78,6 +83,7 @@ ImVec4 withAlpha(ImVec4 color, float alpha) {
     return color;
 }
 
+// Draws a white rectangle, then recolours its points from left to right
 void gradientRect(ImDrawList* dl, ImVec2 a, ImVec2 b, const ImVec4& left, const ImVec4& right, float rounding) {
     int first = dl->VtxBuffer.Size;
     dl->AddRectFilled(a, b, u32(white()), rounding);
@@ -85,6 +91,7 @@ void gradientRect(ImDrawList* dl, ImVec2 a, ImVec2 b, const ImVec4& left, const 
     ImGui::ShadeVertsLinearColorGradientKeepAlpha(dl, first, last, a, ImVec2(b.x, a.y), u32(left), u32(right));
 }
 
+// Font switches; scale is relative to body text
 void pushRegular(float scale)  { ImGui::PushFont(Theme::fonts().regular, Theme::baseSize() * scale); }
 void pushSemibold(float scale) { ImGui::PushFont(Theme::fonts().semibold, Theme::baseSize() * scale); }
 void pushBold(float scale)     { ImGui::PushFont(Theme::fonts().bold, Theme::baseSize() * scale); }
@@ -109,7 +116,7 @@ void textMuted(const std::string& value) {
 }
 
 void textWrapped(const std::string& value) {
-    // Respect a wrap position set by a card or by the caller; otherwise wrap at the window edge.
+    // Keep a wrap width set by a card; otherwise wrap at the window edge
     bool hasWrap = ImGui::GetCurrentWindow()->DC.TextWrapPos >= 0.0f;
     if (!hasWrap) ImGui::PushTextWrapPos(0.0f);
     ImGui::TextUnformatted(value.c_str());
@@ -122,6 +129,7 @@ void textMutedWrapped(const std::string& value) {
     ImGui::PopStyleColor();
 }
 
+// Moves the cursor right so the text ends at the right edge
 void textRight(const std::string& value, const ImVec4* color) {
     float space = availableWidth() - ImGui::CalcTextSize(value.c_str()).x;
     if (space > 0) ImGui::SetCursorPosX(ImGui::GetCursorPosX() + space);
@@ -159,6 +167,7 @@ void sectionHeader(const std::string& titleText, const char* pattern, int count)
 // Cards
 // =============================================================================================
 
+// Three faint rectangles, each a bit bigger, make a soft shadow
 void panelShadow(ImVec2 min, ImVec2 max, float rounding) {
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const ImVec4& shadow = pal().shadow;
@@ -169,6 +178,7 @@ void panelShadow(ImVec2 min, ImVec2 max, float rounding) {
     }
 }
 
+// Remembers where the card starts and moves the cursor inside the padding
 void beginCard(float width, float padding, const ImVec4* background) {
     auto frame = std::make_unique<CardFrame>();
     ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -181,8 +191,7 @@ void beginCard(float width, float padding, const ImVec4* background) {
 
     ImGui::BeginGroup();
     ImGui::SetCursorScreenPos(ImVec2(frame->start.x + padding, frame->start.y + padding));
-    // A card placed with SameLine() must not continue the previous card's line (it would pull our
-    // first row up to that line's top).
+    // Start a fresh line, or a card placed with SameLine() would line up wrong
     ImGuiWindow* window = ImGui::GetCurrentWindow();
     window->DC.IsSameLine = false;
     window->DC.CurrLineSize = ImVec2(0, 0);
@@ -198,6 +207,7 @@ float cardInnerWidth() {
     return frame.width - frame.padding * 2.0f;
 }
 
+// Measures the content, then draws the shadow, background and border behind it
 void endCard(float minHeight) {
     CardFrame& frame = *cardStack.back();
     ImGui::PopTextWrapPos();
@@ -207,6 +217,7 @@ void endCard(float minHeight) {
     ImGui::Dummy(ImVec2(frame.width, height));
     ImGui::EndGroup();
 
+    // Draw the background on the layer behind the content
     ImDrawList* dl = ImGui::GetWindowDrawList();
     frame.splitter.SetCurrentChannel(dl, 0);
     ImVec2 min = frame.start;
@@ -272,6 +283,7 @@ void patternTag(const char* pattern) {
     pill(pattern, withAlpha(c, Theme::isDark() ? 0.22f : 0.12f), c);
 }
 
+// Nothing is drawn for zero; a thin ring in the card colour separates it from what is behind
 void countBubble(ImVec2 center, int count, const ImVec4& color) {
     if (count <= 0) return;
     ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -289,6 +301,7 @@ void countBubble(ImVec2 center, int count, const ImVec4& color) {
 // Buttons
 // =============================================================================================
 
+// An invisible button handles clicks; the look is drawn on top
 bool primaryButton(const char* label, ImVec2 size) {
     const Palette& p = pal();
     std::string shown = visible(label);
@@ -305,9 +318,11 @@ bool primaryButton(const char* label, ImVec2 size) {
     ImDrawList* dl = ImGui::GetWindowDrawList();
     ImVec2 b(a.x + w, a.y + h);
     float r = std::min(h * 0.5f, 16.0f);
+    // Orange glow under the button
     dl->AddRectFilled(ImVec2(a.x + 4, a.y + 5), ImVec2(b.x - 4, b.y + 5), u32(p.primary, hovered ? 0.35f : 0.22f), r);
     ImVec4 left = p.primary;
     ImVec4 right = p.accent;
+    // Lighter on hover, darker while pressed
     if (hovered) {
         left = mix(left, white(), 0.12f);
         right = mix(right, white(), 0.12f);
@@ -334,6 +349,7 @@ bool softButton(const char* label, const ImVec4& color, ImVec2 size) {
     bool held = ImGui::IsItemActive();
     handOnHover();
 
+    // Stronger tint on hover and press
     float strength = held ? 0.30f : (hovered ? 0.22f : 0.13f);
     if (Theme::isDark()) strength += 0.08f;
     ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -359,6 +375,7 @@ bool chip(const char* label, bool selected, Icon iconKind) {
     ImDrawList* dl = ImGui::GetWindowDrawList();
     ImVec2 b(a.x + w, a.y + h);
     float r = h * 0.5f;
+    // Selected: gradient fill and white text. Otherwise: outlined.
     ImVec4 fg = p.text;
     if (selected) {
         dl->AddRectFilled(ImVec2(a.x + 3, a.y + 4), ImVec2(b.x - 3, b.y + 4), u32(p.primary, 0.25f), r);
@@ -368,6 +385,7 @@ bool chip(const char* label, bool selected, Icon iconKind) {
         dl->AddRectFilled(a, b, u32(hovered ? mix(p.surface, p.primary, 0.08f) : p.surface), r);
         dl->AddRect(a, b, u32(hovered ? withAlpha(p.primary, 0.6f) : p.border), r, 0, 1.5f);
     }
+    // Optional icon, then the label
     float x = a.x + 15.0f;
     if (iconKind != Icon::None) {
         drawIcon(dl, iconKind, ImVec2(x + 8.0f, a.y + h * 0.5f), 18.0f, u32(selected ? fg : p.primary));
@@ -389,16 +407,19 @@ bool optionCard(const char* id, bool selected, const std::string& titleText, con
 
     ImDrawList* dl = ImGui::GetWindowDrawList();
     ImVec2 b(a.x + w, a.y + h);
+    // Background and border
     float r = 12.0f;
     ImVec4 bg = selected ? withAlpha(p.primary, Theme::isDark() ? 0.16f : 0.08f) : (hovered ? p.surfaceAlt : p.surface);
     dl->AddRectFilled(a, b, u32(bg), r);
     dl->AddRect(a, b, u32(selected ? p.primary : p.border), r, 0, selected ? 2.0f : 1.2f);
 
+    // Radio dot
     float mid = a.y + h * 0.5f;
     ImVec2 dot(a.x + 20.0f, mid);
     dl->AddCircle(dot, 8.0f, u32(selected ? p.primary : withAlpha(p.textMuted, 0.6f)), 0, 2.0f);
     if (selected) dl->AddCircleFilled(dot, 4.5f, u32(p.primary));
 
+    // Optional icon, title, and value on the right
     float x = a.x + 38.0f;
     if (iconKind != Icon::None) {
         drawIcon(dl, iconKind, ImVec2(x + 9.0f, mid), 19.0f, u32(selected ? p.primary : p.textMuted));
@@ -425,6 +446,7 @@ bool iconButton(const char* id, Icon iconKind, float diameter, const ImVec4& bac
     handOnHover();
     ImDrawList* dl = ImGui::GetWindowDrawList();
     ImVec2 c(a.x + diameter * 0.5f, a.y + diameter * 0.5f);
+    // A bit more solid on hover
     ImVec4 bg = background;
     if (hovered) bg.w = std::min(1.0f, bg.w + 0.15f);
     dl->AddCircleFilled(c, diameter * 0.5f, u32(bg));
@@ -436,13 +458,14 @@ bool iconButton(const char* id, Icon iconKind, float diameter, const ImVec4& bac
 // Pictures
 // =============================================================================================
 
+// Shapes use coordinates from -0.5 to 0.5, scaled by the size s
 void drawIcon(ImDrawList* dl, Icon kind, ImVec2 c, float s, ImU32 col) {
-    const float t = std::max(1.6f, s * 0.10f);
+    const float t = std::max(1.6f, s * 0.10f);   // line thickness
     auto at = [&](float x, float y) { return ImVec2(c.x + x * s, c.y + y * s); };
     switch (kind) {
         case Icon::None:
             break;
-        case Icon::User:
+        case Icon::User:      // head and shoulders
             dl->AddCircleFilled(at(0, -0.17f), 0.19f * s, col);
             dl->PathArcTo(at(0, 0.45f), 0.34f * s, PI, 2 * PI);
             dl->PathFillConvex(col);
@@ -454,7 +477,7 @@ void drawIcon(ImDrawList* dl, Icon kind, ImVec2 c, float s, ImU32 col) {
             dl->AddRectFilled(at(-0.22f, -0.10f), at(0.22f, 0.22f), col, 2.0f);
             dl->AddRectFilled(at(-0.24f, 0.27f), at(0.24f, 0.37f), col, 2.0f);
             break;
-        case Icon::Scooter:
+        case Icon::Scooter:   // two wheels, a box and handlebars
             dl->AddCircle(at(-0.27f, 0.24f), 0.12f * s, col, 0, t);
             dl->AddCircle(at(0.29f, 0.24f), 0.12f * s, col, 0, t);
             dl->AddRectFilled(at(-0.42f, -0.18f), at(-0.12f, 0.08f), col, 2.0f);   // delivery box
@@ -463,12 +486,12 @@ void drawIcon(ImDrawList* dl, Icon kind, ImVec2 c, float s, ImU32 col) {
             dl->AddLine(at(0.16f, -0.24f), at(0.34f, -0.24f), col, t);
             dl->AddLine(at(0.22f, -0.10f), at(0.29f, 0.24f), col, t);
             break;
-        case Icon::Chart:
+        case Icon::Chart:     // three bars
             dl->AddRectFilled(at(-0.36f, 0.02f), at(-0.16f, 0.36f), col, 2.0f);
             dl->AddRectFilled(at(-0.10f, -0.18f), at(0.10f, 0.36f), col, 2.0f);
             dl->AddRectFilled(at(0.16f, -0.38f), at(0.36f, 0.36f), col, 2.0f);
             break;
-        case Icon::Bulb:
+        case Icon::Bulb:      // light bulb
             dl->AddCircle(at(0, -0.10f), 0.25f * s, col, 0, t);
             dl->AddRectFilled(at(-0.11f, 0.17f), at(0.11f, 0.30f), col, 2.0f);
             dl->AddLine(at(-0.08f, 0.36f), at(0.08f, 0.36f), col, t);
@@ -481,16 +504,16 @@ void drawIcon(ImDrawList* dl, Icon kind, ImVec2 c, float s, ImU32 col) {
             dl->AddLine(at(-0.34f, 0.19f), at(0.34f, 0.19f), col, t * 1.2f);
             dl->AddCircleFilled(at(0, 0.30f), 0.07f * s, col);
             break;
-        case Icon::Bag:
+        case Icon::Bag:       // shopping bag with handle
             dl->AddRectFilled(at(-0.30f, -0.10f), at(0.30f, 0.36f), col, 0.08f * s);
             dl->PathArcTo(at(0, -0.10f), 0.15f * s, PI, 2 * PI);
             dl->PathStroke(col, 0, t);
             break;
-        case Icon::Cash:
+        case Icon::Cash:      // banknote
             dl->AddRect(at(-0.40f, -0.24f), at(0.40f, 0.24f), col, 3.0f, 0, t);
             dl->AddCircle(at(0, 0), 0.10f * s, col, 0, t);
             break;
-        case Icon::Card:
+        case Icon::Card:      // bank card with stripe
             dl->AddRect(at(-0.40f, -0.26f), at(0.40f, 0.26f), col, 3.0f, 0, t);
             dl->AddLine(at(-0.40f, -0.08f), at(0.40f, -0.08f), col, t * 1.6f);
             dl->AddLine(at(-0.26f, 0.12f), at(-0.06f, 0.12f), col, t);
@@ -499,7 +522,7 @@ void drawIcon(ImDrawList* dl, Icon kind, ImVec2 c, float s, ImU32 col) {
             dl->AddRect(at(-0.40f, -0.26f), at(0.36f, 0.28f), col, 4.0f, 0, t);
             dl->AddRectFilled(at(0.08f, -0.08f), at(0.42f, 0.12f), col, 3.0f);
             break;
-        case Icon::Split:
+        case Icon::Split:     // two overlapping circles
             dl->AddCircle(at(-0.13f, 0), 0.24f * s, col, 0, t);
             dl->AddCircle(at(0.15f, 0), 0.24f * s, col, 0, t);
             break;
@@ -518,8 +541,9 @@ void drawIcon(ImDrawList* dl, Icon kind, ImVec2 c, float s, ImU32 col) {
             dl->AddLine(at(0.24f, -0.24f), at(-0.24f, 0.24f), col, t * 1.4f);
             break;
         case Icon::Moon: {
-            // A crescent: the points of the outer circle outside the "bite" circle, then the points of
-            // the bite circle inside the outer circle, as one concave polygon.
+            // Crescent: a circle with a smaller "bite" circle cut out.
+            // Collect the outer-circle points outside the bite, then the bite points inside
+            // the outer circle, and fill them as one shape.
             ImVec2 o = at(-0.04f, 0.02f);
             ImVec2 bite = at(0.16f, -0.14f);
             float R = 0.34f * s, r = 0.29f * s;
@@ -535,18 +559,21 @@ void drawIcon(ImDrawList* dl, Icon kind, ImVec2 c, float s, ImU32 col) {
             auto dist = [](ImVec2 a, ImVec2 b) { return std::sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)); };
             auto outside = [&](int k) { return dist(onOuter((k + N) % N), bite) > r; };
             auto inside = [&](int k) { return dist(onBite((k + N) % N), o) < R; };
+            // Find where the visible outer arc starts and collect it
             int first = 0;
             for (int k = 0; k < N; k++) {
                 if (outside(k) && !outside(k - 1)) first = k;
             }
             std::vector<ImVec2> points;
             for (int n = 0; n < N && outside(first + n); n++) points.push_back(onOuter((first + n) % N));
+            // Same for the inner (bite) edge
             int innerFirst = 0;
             for (int k = 0; k < N; k++) {
                 if (inside(k) && !inside(k - 1)) innerFirst = k;
             }
             std::vector<ImVec2> edge;
             for (int n = 0; n < N && inside(innerFirst + n); n++) edge.push_back(onBite((innerFirst + n) % N));
+            // Make the inner edge run in the right direction, then join both edges
             if (!points.empty() && !edge.empty() && dist(edge.front(), points.back()) > dist(edge.back(), points.back())) {
                 std::reverse(edge.begin(), edge.end());
             }
@@ -554,7 +581,7 @@ void drawIcon(ImDrawList* dl, Icon kind, ImVec2 c, float s, ImU32 col) {
             if (points.size() >= 3) dl->AddConcavePolyFilled(points.data(), static_cast<int>(points.size()), col);
             break;
         }
-        case Icon::Sun:
+        case Icon::Sun:       // circle with eight rays
             dl->AddCircleFilled(at(0, 0), 0.17f * s, col);
             for (int k = 0; k < 8; k++) {
                 float ang = static_cast<float>(k) * PI / 4.0f;
@@ -562,7 +589,7 @@ void drawIcon(ImDrawList* dl, Icon kind, ImVec2 c, float s, ImU32 col) {
                             col, t);
             }
             break;
-        case Icon::Pin:
+        case Icon::Pin:       // map pin
             dl->AddCircleFilled(at(0, -0.10f), 0.22f * s, col);
             dl->AddTriangleFilled(at(-0.19f, -0.01f), at(0.19f, -0.01f), at(0, 0.38f), col);
             break;
@@ -571,7 +598,7 @@ void drawIcon(ImDrawList* dl, Icon kind, ImVec2 c, float s, ImU32 col) {
             dl->AddLine(at(0, 0), at(0, -0.20f), col, t);
             dl->AddLine(at(0, 0), at(0.15f, 0.08f), col, t);
             break;
-        case Icon::Sparkle:
+        case Icon::Sparkle:   // four-pointed star
             dl->AddQuadFilled(at(0, -0.40f), at(0.10f, 0), at(0, 0.40f), at(-0.10f, 0), col);
             dl->AddQuadFilled(at(-0.40f, 0), at(0, -0.10f), at(0.40f, 0), at(0, 0.10f), col);
             break;
@@ -586,11 +613,13 @@ void icon(Icon kind, float size, const ImVec4& color) {
 
 void avatar(const std::string& name, float radius) {
     const Palette& p = pal();
+    // Pick a colour from the name, so the same person always gets the same colour
     const ImVec4 choices[] = {p.primary, p.accent, p.purple, p.teal, p.info, p.success};
     unsigned int hash = 0;
     for (unsigned char ch : name) hash = hash * 31u + ch;
     ImVec4 color = choices[hash % 6u];
 
+    // First letter of up to two words
     std::string initials;
     bool takeNext = true;
     for (char ch : name) {
@@ -606,6 +635,7 @@ void avatar(const std::string& name, float radius) {
     ImGui::Dummy(ImVec2(radius * 2, radius * 2));
     ImDrawList* dl = ImGui::GetWindowDrawList();
     ImVec2 c(a.x + radius, a.y + radius);
+    // Circle with a light diagonal gradient, then the initials
     int first = dl->VtxBuffer.Size;
     dl->AddCircleFilled(c, radius, u32(white()), 40);
     ImGui::ShadeVertsLinearColorGradientKeepAlpha(dl, first, dl->VtxBuffer.Size, ImVec2(c.x - radius, c.y - radius),
@@ -621,6 +651,7 @@ void orderTracker(const std::string& status, float requestedWidth) {
     const Palette& p = pal();
     static const char* const steps[] = {"PLACED", "PREPARING", "READY_FOR_PICKUP", "OUT_FOR_DELIVERY", "DELIVERED"};
     static const char* const labels[] = {"Placed", "Preparing", "Ready", "On the way", "Delivered"};
+    // Find which step the order is on
     bool cancelled = status == "CANCELLED";
     int current = 0;
     for (int i = 0; i < 5; i++) {
@@ -636,11 +667,12 @@ void orderTracker(const std::string& status, float requestedWidth) {
     float margin = 30.0f;
     float y = a.y + 12.0f;
     float stepWidth = (width - margin * 2.0f) / 4.0f;
+    // x position of step i
     auto xOf = [&](int i) { return a.x + margin + stepWidth * static_cast<float>(i); };
     ImVec4 done = cancelled ? p.danger : p.success;
     ImVec4 idle = withAlpha(p.textMuted, 0.35f);
 
-    // the track
+    // Grey line, with the finished part coloured
     dl->AddLine(ImVec2(xOf(0), y), ImVec2(xOf(4), y), u32(idle), 4.0f);
     if (!cancelled && current > 0) {
         int first = dl->VtxBuffer.Size;
@@ -649,6 +681,7 @@ void orderTracker(const std::string& status, float requestedWidth) {
                                                       ImVec2(xOf(current), y), u32(p.success), u32(statusColor(status)));
     }
 
+    // Draw each step: a pulsing ring on the current one, a tick on finished ones, and a label
     float pulse = 0.5f + 0.5f * std::sin(static_cast<float>(ImGui::GetTime()) * 4.0f);
     for (int i = 0; i < 5; i++) {
         ImVec2 c(xOf(i), y);
@@ -670,6 +703,7 @@ void orderTracker(const std::string& status, float requestedWidth) {
         dl->AddText(ImVec2(c.x - ts.x * 0.5f, y + 15.0f), u32(labelColor), labels[i]);
         popFont();
     }
+    // Cancelled orders get a red cross on the first step
     if (cancelled) {
         ImVec2 c(xOf(0), y);
         dl->AddCircleFilled(c, 9.0f, u32(p.danger));
@@ -684,9 +718,11 @@ void emptyState(Icon kind, const std::string& titleText, const std::string& hint
     ImGui::Dummy(ImVec2(width, 64.0f));
     ImDrawList* dl = ImGui::GetWindowDrawList();
     ImVec2 c(a.x + width * 0.5f, a.y + 32.0f);
+    // Icon in a soft circle
     dl->AddCircleFilled(c, 28.0f, u32(withAlpha(p.primary, Theme::isDark() ? 0.18f : 0.10f)));
     drawIcon(dl, kind, c, 30.0f, u32(p.primary));
 
+    // Centred title, then the hint (wrapped if too long)
     pushSemibold(1.0f);
     float tw = ImGui::CalcTextSize(titleText.c_str()).x;
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, (width - tw) * 0.5f));

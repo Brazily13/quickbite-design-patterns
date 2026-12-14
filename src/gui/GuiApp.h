@@ -17,76 +17,77 @@ namespace quickbite {
 namespace gui {
 
 /**
- * The window version of QuickBite, drawn with Dear ImGui one frame at a time.
- * Like the console version it only uses the pattern classes in src/patterns/, so both front ends
- * share the same pattern code.
+ * The window version of QuickBite, drawn with Dear ImGui.
+ * It uses the same pattern classes as the console version.
  *
- * The drawing code is split over three files:
- *   GuiApp.cpp          header bar, navigation, live feed, pop-up messages, dialogs and actions
- *   GuiCustomerTab.cpp  the Customer tab (menu, cart, checkout, orders, notifications)
+ * The code is split over three files:
+ *   GuiApp.cpp          header, tabs, live feed, pop-ups, dialogs and actions
+ *   GuiCustomerTab.cpp  the Customer tab
  *   GuiStaffTabs.cpp    the Kitchen, Driver, Admin and "How it works" tabs
  */
 class GuiApp {
 public:
+    /** Loads customers, menu and fee options. */
     GuiApp();
 
-    /** Fonts, sizes and colours. Call once before the first frame. */
+    /** Sets fonts, sizes and colours. Call once before the first frame. */
     static void setUpStyle();
 
-    /** Draws the whole window. Called once per frame by main.cpp. */
+    /** Draws the whole window. Called every frame. */
     void drawFrame();
 
 private:
+    // The tabs in the top bar.
     enum Tab { CUSTOMER_TAB, KITCHEN_TAB, DRIVER_TAB, ADMIN_TAB, PATTERNS_TAB };
 
     // ---- frame (GuiApp.cpp) ----
-    void drawHeader();
-    void drawNavigation();
-    void drawLiveFeed();
-    void drawToasts();
+    void drawHeader();       // Logo, title and dark mode switch
+    void drawNavigation();   // Tab buttons
+    void drawLiveFeed();     // Live feed panel (Observer)
+    void drawToasts();       // Short pop-up messages
 
     // ---- Customer tab (GuiCustomerTab.cpp) ----
     void drawCustomerTab();
-    void drawCustomerBar(Customer& customer);
-    void drawMenuSection();
-    void drawOrdersSection(Customer& customer);
-    void drawNotificationsSection(Customer& customer);
-    void drawCartPanel(Customer& customer);
+    void drawCustomerBar(Customer& customer);            // Greeting and customer picker
+    void drawMenuSection();                              // Menu cards by category
+    void drawOrdersSection(Customer& customer);          // The customer's orders
+    void drawNotificationsSection(Customer& customer);   // The customer's messages
+    void drawCartPanel(Customer& customer);              // Right side: cart and checkout
     void drawCartSection(Customer& customer);
-    void drawCheckoutSection(Customer& customer);
-    void drawCheckoutSummary(Customer& customer);
+    void drawCheckoutSection(Customer& customer);        // Fee and payment choices
+    void drawCheckoutSummary(Customer& customer);        // Totals and the order button
 
     // ---- staff tabs (GuiStaffTabs.cpp) ----
     void drawKitchenTab();
     void drawDriverTab();
     void drawAdminTab();
     void drawPatternsTab();
-    void drawTicket(Order& order, bool kitchen, float width);
+    void drawTicket(Order& order, bool kitchen, float width);   // One order card
 
     // ---- dialogs (GuiApp.cpp) ----
-    void drawCustomizePopup();
+    void drawCustomizePopup();     // Add toppings (Decorator)
     void drawNewCustomerPopup();
-    void drawTopUpPopup();
+    void drawTopUpPopup();         // Add money to the wallet
 
     // ---- actions (GuiApp.cpp) ----
-    void startCustomizing(const MenuFactory& factory, const std::string& code);
-    void rebuildCustomized();
+    void startCustomizing(const MenuFactory& factory, const std::string& code);   // Opens the toppings dialog
+    void rebuildCustomized();                                                      // Re-wraps the dish in its toppings
     void placeOrder(Customer& customer);
-    PaymentStrategy* createPayment(Customer& customer, double total);
+    PaymentStrategy* createPayment(Customer& customer, double total);              // Strategy: pick how to pay
     bool createCustomer();
     bool topUpWallet(Customer& customer);
-    void advanceOrder(Order& order);
+    void advanceOrder(Order& order);                                               // Moves the order to its next state
     void cancelOrder(Order& order);
     Customer* findCustomer(const std::string& name) const;
-    std::string dishCode(const MenuItem* item) const;
+    std::string dishCode(const MenuItem* item) const;                              // Menu code of a dish, for its picture
     /** Shows a short pop-up message in the bottom-right corner. */
     void notify(bool ok, const std::string& message);
 
-    OrderManager* manager_;
+    OrderManager* manager_;                           // Singleton that holds all orders
     std::vector<Customer*> customers_;
-    std::vector<MenuFactory*> menu_;
-    GuiLiveFeed liveFeed_;
-    std::vector<DeliveryFeeStrategy*> feeOptions_;
+    std::vector<MenuFactory*> menu_;                  // One factory per category
+    GuiLiveFeed liveFeed_;                            // Observer for the live feed
+    std::vector<DeliveryFeeStrategy*> feeOptions_;    // Delivery fee choices (Strategy)
     std::map<std::string, std::string> dishCodes_;   // dish name -> menu code, to pick its picture
 
     int activeTab_ = CUSTOMER_TAB;
@@ -94,7 +95,7 @@ private:
     bool darkMode_ = false;
     std::size_t selectedCustomer_ = 0;
 
-    // Customize dialog (Decorator): the dish from the factory, wrapped in the toppings chosen so far.
+    // Customize dialog (Decorator): the dish wrapped in the chosen toppings.
     bool openCustomize_ = false;
     const MenuFactory* customizeFactory_ = nullptr;
     std::string customizeCode_;
@@ -126,9 +127,9 @@ private:
 
     // Pop-up messages
     struct Toast {
-        bool ok;
+        bool ok;           // green if true, red if false
         std::string text;
-        double shownAt;
+        double shownAt;    // time it appeared, to fade it out
     };
     std::vector<Toast> toasts_;
 };

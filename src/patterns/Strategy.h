@@ -10,35 +10,30 @@ using namespace std;
 #include "util/Format.h"
 
 // =============================================================================================
-// STRATEGY PATTERN  (same idea as Phone + NotificationBehavior in Lab 3)
-//
-// Two families of interchangeable algorithms, chosen while the program runs:
-//
-//   Strategy             PaymentStrategy      DeliveryFeeStrategy
-//   Concrete Strategies  CashPayment          FlatFee
-//                        CardPayment          DistanceFee
-//                        WalletPayment        FreeDeliveryOver
-//                        (SplitPayment, see Composite.h)
-//   Context              Checkout  HAS-A one of each, swapped with setPaymentStrategy()
-//                                  and setDeliveryFeeStrategy()
-//
-// Checkout never asks "is this cash or card?". A new payment method is just a new class.
+// STRATEGY PATTERN (Lab 3, Phone + NotificationBehavior)
+// Strategies: PaymentStrategy and DeliveryFeeStrategy.
+// Concrete Strategies: CashPayment, CardPayment, WalletPayment (and SplitPayment in Composite.h);
+// FlatFee, DistanceFee, FreeDeliveryOver.
+// Context: Checkout holds one of each and can swap them at run time.
+// Use: pick how to pay and how to price delivery without if-checks in Checkout.
 // =============================================================================================
 
 // ---------------- Strategy 1: how the customer pays ----------------
 
+// Base class for every way to pay.
 class PaymentStrategy {
 protected:
     string message;   // what happened, to show the customer
 
 public:
-    virtual bool pay(double amount) = 0;      // true if the money was taken
-    virtual void refund(double amount) = 0;   // give back money that pay() took
-    virtual string getName() const = 0;       // "Cash", "Card", "Wallet"
-    string getMessage() const { return message; }
+    virtual bool pay(double amount) = 0;      // takes the money, returns true on success
+    virtual void refund(double amount) = 0;   // gives back money that pay() took
+    virtual string getName() const = 0;       // e.g. "Cash"
+    string getMessage() const { return message; }   // result of the last pay or refund
     virtual ~PaymentStrategy() = default;
 };
 
+// Pay the driver in cash. Always succeeds.
 class CashPayment : public PaymentStrategy {
 public:
     bool pay(double amount) override {
@@ -51,18 +46,20 @@ public:
     string getName() const override { return "Cash"; }
 };
 
-// SIMULATED: no real money moves. Any 16-digit number works, e.g. 4242 4242 4242 4242.
+// Pay by card. SIMULATED: no real money moves. Any 16-digit number works.
 class CardPayment : public PaymentStrategy {
 private:
-    string digits;   // the card number without spaces or dashes
+    string digits;   // card number with spaces and dashes removed
 
 public:
+    // Keeps only the digits of the number.
     CardPayment(string cardNumber) {
         for (char c : cardNumber) {
             if (c != ' ' && c != '-') digits += c;
         }
     }
 
+    // True if the number has exactly 16 digits.
     bool isValid() const {
         if (digits.size() != 16) return false;
         for (char c : digits) {
@@ -71,6 +68,7 @@ public:
         return true;
     }
 
+    // Shows only the last 4 digits, e.g. "**** 4242".
     string getMaskedNumber() const { return isValid() ? "**** " + digits.substr(12) : "card"; }
 
     bool pay(double amount) override {
@@ -87,6 +85,7 @@ public:
     string getName() const override { return "Card"; }
 };
 
+// Pay from the customer's app wallet. Fails if the balance is too low.
 class WalletPayment : public PaymentStrategy {
 private:
     Customer* customer;
@@ -111,14 +110,15 @@ public:
 
 // ---------------- Strategy 2: how the delivery fee is calculated ----------------
 
+// Base class for every way to price delivery.
 class DeliveryFeeStrategy {
 public:
-    virtual double calculateFee(double subtotal, double distanceKm) const = 0;
-    virtual string getDescription() const = 0;
+    virtual double calculateFee(double subtotal, double distanceKm) const = 0;   // returns the fee
+    virtual string getDescription() const = 0;                                    // rule shown to the user
     virtual ~DeliveryFeeStrategy() = default;
 };
 
-// The same fee for every order.
+// Same fee for every order.
 class FlatFee : public DeliveryFeeStrategy {
 private:
     double fee;
@@ -129,7 +129,7 @@ public:
     string getDescription() const override { return "Flat fee " + fixed2(fee); }
 };
 
-// A price per km to the customer's address, with a minimum.
+// Price per km to the customer, with a minimum fee.
 class DistanceFee : public DeliveryFeeStrategy {
 private:
     double pricePerKm;
@@ -145,7 +145,7 @@ public:
     }
 };
 
-// Free delivery when the food costs at least `threshold`.
+// Free delivery if the food costs at least `threshold`, else `feeBelow`.
 class FreeDeliveryOver : public DeliveryFeeStrategy {
 private:
     double threshold;
@@ -161,16 +161,18 @@ public:
 
 // ---------------- Context ----------------
 
+// Works out the fee and takes payment using the chosen strategies.
 class Checkout {
 private:
-    DeliveryFeeStrategy* deliveryFeeStrategy = nullptr;   // HAS-A
-    PaymentStrategy* paymentStrategy = nullptr;           // HAS-A
+    DeliveryFeeStrategy* deliveryFeeStrategy = nullptr;   // chosen fee rule
+    PaymentStrategy* paymentStrategy = nullptr;           // chosen payment method
 
 public:
+    // Swap the strategies
     void setDeliveryFeeStrategy(DeliveryFeeStrategy* d) { deliveryFeeStrategy = d; }
     void setPaymentStrategy(PaymentStrategy* p) { paymentStrategy = p; }
 
-    // Delegates to the chosen strategies, then records the charges on the order.
+    // Adds the fee, pays the total, and saves the charges on the order. False if payment fails.
     bool checkout(Order* order) {
         double subtotal = order->getSubtotal();
         double fee = deliveryFeeStrategy->calculateFee(subtotal, order->getCustomer()->getDistanceKm());
@@ -182,21 +184,22 @@ public:
         return true;
     }
 
-    string getMessage() const { return paymentStrategy->getMessage(); }
+    string getMessage() const { return paymentStrategy->getMessage(); }   // payment result
 };
 
-// ---------------- Wallet top-up (uses the CardPayment strategy) ----------------
+// ---------------- Wallet top-up ----------------
 
-// Only a card can add money to the wallet. topUp() takes a CardPayment*, so the compiler
-// refuses cash or the wallet itself.
+// Adds money to a wallet by card. topUp() only takes a CardPayment*, so cash or wallet won't compile.
 class WalletTopUp {
 private:
-    string message;
+    string message;   // result of the last top-up
 
 public:
+    // Allowed top-up range
     static constexpr double MIN_AMOUNT = 10.00;
     static constexpr double MAX_AMOUNT = 5000.00;
 
+    // Charges the card and adds the amount to the wallet. False if out of range or the card fails.
     bool topUp(Customer* customer, CardPayment* card, double amount) {
         if (amount < MIN_AMOUNT || amount > MAX_AMOUNT) {
             message = "a top-up must be from " + money(MIN_AMOUNT) + " to " + money(MAX_AMOUNT) + ".";

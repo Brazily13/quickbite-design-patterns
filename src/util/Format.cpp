@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <ctime>
 
+// Small text and number helpers. See Format.h.
 
 double roundToCents(double value) {
     return std::round(value * 100.0) / 100.0;

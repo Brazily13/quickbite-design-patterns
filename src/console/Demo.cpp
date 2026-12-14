@@ -12,15 +12,17 @@ using namespace std;
 #include "patterns/Strategy.h"
 #include "util/Format.h"
 
+// Prints a section heading.
 static void title(const string& text) {
     cout << "\n========== " << text << " ==========\n";
 }
 
+// Prints an item's description and price.
 static void showItem(MenuItem* item) {
     cout << "  " << item->getDescription() << "  $" << fixed2(item->getPrice()) << endl;
 }
 
-// Tries to pay the order with the given payment, and prints what happened.
+// Tries to pay for the order and prints the result.
 static bool tryToPay(Order* order, DeliveryFeeStrategy* fee, PaymentStrategy* payment) {
     Checkout checkout;
     checkout.setDeliveryFeeStrategy(fee);
@@ -30,13 +32,14 @@ static bool tryToPay(Order* order, DeliveryFeeStrategy* fee, PaymentStrategy* pa
     return ok;
 }
 
+// Shows each pattern in order and prints what happens.
 void runDemo(vector<Customer*>& customers) {
     // ------------------------------------------------------------------ 1
     title("1. FACTORY METHOD");
     cout << "The screens ask a factory for a dish; the factory decides which class to create.\n";
     MainCourseFactory mains;
     DrinkFactory drinks;
-    MenuFactory* factory = &mains;   // used through the Creator pointer, like PizzaStore*
+    MenuFactory* factory = &mains;   // used through the base class pointer
 
     MenuItem* burger = factory->orderItem("B1");
     showItem(burger);
@@ -52,7 +55,7 @@ void runDemo(vector<Customer*>& customers) {
     showItem(burger);
     burger = new Bacon(burger);
     showItem(burger);
-    burger = new LargeSize(burger);   // multiplies everything inside it
+    burger = new LargeSize(burger);   // scales the whole price, toppings too
     showItem(burger);
 
     // ------------------------------------------------------------------ 3

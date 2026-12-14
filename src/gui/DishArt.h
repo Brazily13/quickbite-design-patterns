@@ -7,19 +7,16 @@
 namespace quickbite {
 namespace gui {
 
-/**
- * Little food illustrations drawn with shapes, one per dish code (B1 burger, P2 pizza, D1 soda...).
- * Presentation only: the pattern classes never see these.
- */
+/** Draws small food pictures from shapes, one per dish code (B1 burger, P2 pizza, D1 soda...). Only used by the window. */
 class DishArt {
 public:
-    /** The soft background colour for a dish's category (mains, sides, drinks, desserts). */
+    /** Returns a soft background colour for the dish's category (mains, sides, drinks, desserts). */
     static ImVec4 tint(const std::string& code);
 
     /** Draws the dish centred at `center`, about `size` pixels wide. */
     static void draw(ImDrawList* drawList, ImVec2 center, float size, const std::string& code);
 
-    /** Draws a tinted circle with the dish inside, inline, and advances the cursor. */
+    /** Draws a coloured circle with the dish inside, at the current cursor, and moves the cursor on. */
     static void badge(const std::string& code, float diameter);
 };
 

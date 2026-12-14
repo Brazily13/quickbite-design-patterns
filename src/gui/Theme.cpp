@@ -7,25 +7,31 @@ namespace gui {
 
 namespace {
 
+// The current colours, fonts and mode
 Palette palette;
 Fonts loadedFonts;
 bool darkMode = false;
 
+// Body text size in pixels
 constexpr float BASE_SIZE = 17.0f;
 
+// Turns a hex colour like 0xFF6A2C into an ImGui colour
 ImVec4 hex(unsigned int rgb, float alpha = 1.0f) {
     return ImVec4(((rgb >> 16) & 0xFF) / 255.0f, ((rgb >> 8) & 0xFF) / 255.0f, (rgb & 0xFF) / 255.0f, alpha);
 }
 
+// Blends colour a towards b (t = 0 gives a, t = 1 gives b)
 ImVec4 mix(const ImVec4& a, const ImVec4& b, float t) {
     return ImVec4(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a.w + (b.w - a.w) * t);
 }
 
+// Returns the colour with a new transparency
 ImVec4 alpha(ImVec4 c, float a) {
     c.w = a;
     return c;
 }
 
+// Colours for light mode
 Palette lightPalette() {
     Palette p;
     p.background = hex(0xFFF6EC);
@@ -48,6 +54,7 @@ Palette lightPalette() {
     return p;
 }
 
+// Colours for dark mode
 Palette darkPalette() {
     Palette p;
     p.background = hex(0x15121C);
@@ -72,6 +79,7 @@ Palette darkPalette() {
 
 }  // namespace
 
+// Loads the three Poppins fonts and makes regular the default
 void Theme::loadFonts() {
     ImGuiIO& io = ImGui::GetIO();
     loadedFonts.regular = io.Fonts->AddFontFromMemoryCompressedBase85TTF(poppins_regular_compressed_data_base85, BASE_SIZE);
@@ -80,6 +88,7 @@ void Theme::loadFonts() {
     io.FontDefault = loadedFonts.regular;
 }
 
+// Sets ImGui's spacing, padding and corner rounding
 void Theme::applySizes() {
     ImGuiStyle& style = ImGui::GetStyle();
     style.FontSizeBase = BASE_SIZE;
@@ -105,6 +114,7 @@ void Theme::applySizes() {
     style.SeparatorTextBorderSize = 2;
 }
 
+// Picks the light or dark palette and copies it into ImGui's colour slots
 void Theme::applyColors(bool dark) {
     darkMode = dark;
     palette = dark ? darkPalette() : lightPalette();
@@ -148,6 +158,7 @@ void Theme::applyColors(bool dark) {
     c[ImGuiCol_TableRowBgAlt] = alpha(p.surfaceAlt, 0.55f);
     c[ImGuiCol_TextSelectedBg] = alpha(p.primary, 0.30f);
     c[ImGuiCol_NavCursor] = p.primary;
+    // Dims the window behind popups
     c[ImGuiCol_ModalWindowDimBg] = dark ? ImVec4(0, 0, 0, 0.60f) : hex(0x3A2412, 0.35f);
 }
 

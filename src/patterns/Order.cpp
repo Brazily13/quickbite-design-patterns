@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+// Makes all state objects and starts as PLACED.
 Order::Order(Customer* customer, vector<MenuItem*> items) : customer(customer), items(items) {
     placedState = new PlacedState();
     preparingState = new PreparingState();
@@ -9,11 +10,10 @@ Order::Order(Customer* customer, vector<MenuItem*> items) : customer(customer), 
     outForDeliveryState = new OutForDeliveryState();
     deliveredState = new DeliveredState();
     cancelledState = new CancelledState();
-    state = placedState;   // every order starts as PLACED
+    state = placedState;
 }
 
-// Orders live in OrderManager until the program ends, so they never delete their items:
-// a checkout that fails can simply leave the items in the customer's cart.
+// Deletes the states only. Items are not deleted, so a failed checkout can keep them in the cart.
 Order::~Order() {
     delete placedState;
     delete preparingState;
@@ -23,16 +23,19 @@ Order::~Order() {
     delete cancelledState;
 }
 
-// ---------------- Observer pattern ----------------
+// ---------------- Observer ----------------
 
+// Adds an observer.
 void Order::registerObserver(OrderObserver* o) {
     observers.push_back(o);
 }
 
+// Removes an observer.
 void Order::removeObserver(OrderObserver* o) {
     observers.erase(remove(observers.begin(), observers.end(), o), observers.end());
 }
 
+// Tells every observer that this order changed.
 void Order::notifyObservers() {
     for (OrderObserver* o : observers) {
         o->update(this);
@@ -41,6 +44,7 @@ void Order::notifyObservers() {
 
 // ---------------- Data ----------------
 
+// Adds up the item prices.
 double Order::getSubtotal() const {
     double sum = 0;
     for (MenuItem* item : items) sum += item->getPrice();

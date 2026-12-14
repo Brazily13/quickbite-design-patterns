@@ -1,4 +1,4 @@
-// The Customer tab of the window: greeting bar, menu, orders, notifications, cart and checkout.
+// The Customer tab: greeting, menu, orders, notifications, cart and checkout.
 
 #define IMGUI_DEFINE_MATH_OPERATORS
 #include <algorithm>
@@ -21,9 +21,10 @@ using ui::Icon;
 
 namespace {
 
+// Small helpers used only in this file.
 const ImVec4 WHITE(1, 1, 1, 1);
 
-std::string kmText(double km) {   // 4 -> "4.0", 2.5 -> "2.5", 0.15 -> "0.15"
+std::string kmText(double km) {   // distance as short text: 4 -> "4.0", 0.15 -> "0.15"
     char buffer[32];
     std::snprintf(buffer, sizeof buffer, "%.2f", km);
     std::string value = buffer;
@@ -31,7 +32,7 @@ std::string kmText(double km) {   // 4 -> "4.0", 2.5 -> "2.5", 0.15 -> "0.15"
     return value;
 }
 
-/** A category chip with a tiny picture of a dish from that category. */
+/** A category button with a small dish picture. Returns true when clicked. */
 bool categoryChip(const std::string& label, bool selected, const std::string& sampleCode) {
     const Palette& p = Theme::colors();
     ui::pushSemibold(0.95f);
@@ -55,6 +56,7 @@ bool categoryChip(const std::string& label, bool selected, const std::string& sa
         dl->AddRectFilled(a, b, ui::u32(hovered ? ui::mix(p.surface, p.primary, 0.08f) : p.surface), r);
         dl->AddRect(a, b, ui::u32(hovered ? ui::withAlpha(p.primary, 0.6f) : p.border), r, 0, 1.5f);
     }
+    // Dish picture and label
     ImVec2 art(a.x + 24.0f, a.y + h * 0.5f);
     dl->AddCircleFilled(art, 17.0f, selected ? ui::u32(WHITE, 0.92f) : ImGui::GetColorU32(DishArt::tint(sampleCode)));
     DishArt::draw(dl, art, 26.0f, sampleCode);
@@ -65,13 +67,14 @@ bool categoryChip(const std::string& label, bool selected, const std::string& sa
 
 }  // namespace
 
+// Draws the Customer tab in two columns.
 void GuiApp::drawCustomerTab() {
     Customer& customer = *customers_[selectedCustomer_];
     ImVec2 available = ImGui::GetContentRegionAvail();
     float rightWidth = std::max(390.0f, available.x * 0.41f);
     float leftWidth = available.x - rightWidth - ImGui::GetStyle().ItemSpacing.x;
 
-    // Left column: who is ordering (fixed), then the menu, orders and notifications (scrolling).
+    // Left column: customer bar on top, then a scrolling menu, orders and notifications
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(4, 4));
     ImGui::BeginChild("customerColumn", ImVec2(leftWidth, available.y), ImGuiChildFlags_AlwaysUseWindowPadding,
                       ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
@@ -87,11 +90,12 @@ void GuiApp::drawCustomerTab() {
     ImGui::EndChild();
     ImGui::EndChild();
 
-    // Right column: cart and checkout, full height.
+    // Right column: cart and checkout
     ImGui::SameLine();
     drawCartPanel(customer);
 }
 
+// Draws the card with the greeting, customer picker, new customer button and wallet.
 void GuiApp::drawCustomerBar(Customer& customer) {
     const Palette& p = Theme::colors();
     ui::beginCard(0.0f, 14.0f);
@@ -99,8 +103,7 @@ void GuiApp::drawCustomerBar(Customer& customer) {
     float startScreenX = ImGui::GetCursorScreenPos().x;
     float innerWidth = ui::cardInnerWidth();
 
-    // Row 1: avatar and greeting, then switch customer / sign up on the right. When the window is too
-    // narrow for both, the picker and button drop to their own row under the greeting.
+    // Row 1: avatar and greeting
     float rowTop = ImGui::GetCursorPosY();
     const float rowHeight = 52.0f;
     std::string firstName = customer.getName().substr(0, customer.getName().find(' '));
@@ -113,8 +116,9 @@ void GuiApp::drawCustomerBar(Customer& customer) {
     ImGui::SameLine(0.0f, 4.0f);
     ui::textMuted(customer.getAddress() + "  \xC2\xB7  " + kmText(customer.getDistanceKm()) + " km away");
     ImGui::EndGroup();
-    float greetingRight = ImGui::GetItemRectMax().x - startScreenX;   // in card-local units
+    float greetingRight = ImGui::GetItemRectMax().x - startScreenX;   // where the greeting ends
 
+    // Customer picker and "New customer" button: beside the greeting if they fit
     const float preferredComboWidth = 170.0f;
     const float minComboWidth = 110.0f;
     const float gap = 16.0f;
@@ -129,13 +133,14 @@ void GuiApp::drawCustomerBar(Customer& customer) {
     if (fitsBeside) {
         ui::sameLineAt(startX + innerWidth - comboWidth - newWidth - spacing);
     } else {
-        // Own row: the picker takes the width the button leaves.
+        // Too narrow: put them on their own row
         comboWidth = std::max(minComboWidth, innerWidth - newWidth - spacing);
         controlsTop = rowTop + rowHeight + 4.0f;
         ImGui::SetCursorPos(ImVec2(startX, controlsTop));
     }
     ImGui::SetCursorPosY(controlsTop + (rowHeight - ImGui::GetFrameHeight()) * 0.5f);
     ImGui::SetNextItemWidth(comboWidth);
+    // Customer picker
     if (ImGui::BeginCombo("##customer", customer.getName().c_str())) {
         for (std::size_t i = 0; i < customers_.size(); i++) {
             ImGui::PushID(static_cast<int>(i));
@@ -149,6 +154,7 @@ void GuiApp::drawCustomerBar(Customer& customer) {
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Switch customer");
     ImGui::SameLine();
     ImGui::SetCursorPosY(controlsTop + (rowHeight - 38.0f) * 0.5f);
+    // Clear the form and open the new customer dialog
     if (ui::softButton("+ New customer##newCustomer", p.primary, ImVec2(newWidth, 38.0f))) {
         newName_[0] = '\0';
         newAddress_[0] = '\0';
@@ -160,7 +166,7 @@ void GuiApp::drawCustomerBar(Customer& customer) {
     }
     ImGui::SetCursorPosY(controlsTop + rowHeight + 6.0f);
 
-    // Next row: the wallet strip.
+    // Wallet balance and top-up button
     ImVec2 strip = ImGui::GetCursorScreenPos();
     const float stripHeight = 50.0f;
     ImGui::GetWindowDrawList()->AddRectFilled(strip, ImVec2(strip.x + innerWidth, strip.y + stripHeight),
@@ -196,6 +202,7 @@ void GuiApp::drawCustomerBar(Customer& customer) {
     ui::endCard();
 }
 
+// Draws the category buttons and a grid of dish cards (Factory Method).
 void GuiApp::drawMenuSection() {
     const Palette& p = Theme::colors();
     ui::sectionHeader("What are you craving?", "Factory Method");
@@ -209,6 +216,7 @@ void GuiApp::drawMenuSection() {
     }
     ImGui::Dummy(ImVec2(0, 6));
 
+    // Dish cards for the chosen category
     const MenuFactory& factory = *menu_[activeCategory_];
     std::vector<std::string> codes = factory.getItemCodes();
     const float spacing = 14.0f;
@@ -218,7 +226,7 @@ void GuiApp::drawMenuSection() {
 
     for (std::size_t i = 0; i < codes.size(); i++) {
         const std::string& code = codes[i];
-        MenuItem* dish = factory.orderItem(code);   // made by the factory, only to show its name and price
+        MenuItem* dish = factory.orderItem(code);   // Factory Method: made only to show name and price
         if (i % static_cast<std::size_t>(columns) != 0) {
             ImGui::SameLine(0.0f, spacing);
         }
@@ -227,6 +235,7 @@ void GuiApp::drawMenuSection() {
         float inner = ui::cardInnerWidth();
         float startX = ImGui::GetCursorPosX();
 
+        // Dish picture
         ImVec2 art = ImGui::GetCursorScreenPos();
         ImGui::Dummy(ImVec2(inner, 108.0f));
         ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -236,6 +245,7 @@ void GuiApp::drawMenuSection() {
         dl->AddText(ImVec2(art.x + 10.0f, art.y + 8.0f), ui::u32(p.textMuted), code.c_str());
         ui::popFont();
 
+        // Name, price and + button
         ui::pushSemibold(1.0f);
         ui::textWrapped(dish->getName());
         ui::popFont();
@@ -259,6 +269,7 @@ void GuiApp::drawMenuSection() {
                          "window never creates a dish itself.");
 }
 
+// Draws the customer's orders, newest first, with a progress tracker (State + Observer).
 void GuiApp::drawOrdersSection(Customer& customer) {
     const Palette& p = Theme::colors();
     std::vector<Order*> orders = manager_->getOrdersFor(&customer);
@@ -291,6 +302,7 @@ void GuiApp::drawOrdersSection(Customer& customer) {
         ImGui::Dummy(ImVec2(0, 2));
         ui::orderTracker(order.getStatus(), inner);
 
+        // Items and payment details
         std::string items;
         for (MenuItem* item : order.getItems()) {
             if (!items.empty()) items += "  \xC2\xB7  ";
@@ -300,6 +312,7 @@ void GuiApp::drawOrdersSection(Customer& customer) {
         ui::icon(order.getPaymentMethod().find('+') != std::string::npos ? Icon::Split : Icon::Wallet, 16.0f, p.textMuted);
         ImGui::SameLine(0.0f, 6.0f);
         ui::textMuted("Paid by " + order.getPaymentMethod() + "  \xC2\xB7  " + order.getDeliveryRule());
+        // Cancel button (the State decides if it works)
         if (!order.isFinished()) {
             if (ui::softButton("Cancel order##cancel", p.danger)) cancelOrder(order);
             if (ImGui::IsItemHovered()) {
@@ -312,6 +325,7 @@ void GuiApp::drawOrdersSection(Customer& customer) {
     }
 }
 
+// Draws the customer's messages (Observer: CustomerNotifier). Unread ones are bold.
 void GuiApp::drawNotificationsSection(Customer& customer) {
     const Palette& p = Theme::colors();
     int unread = customer.getUnreadCount();
@@ -347,6 +361,7 @@ void GuiApp::drawNotificationsSection(Customer& customer) {
     ui::endCard();
 }
 
+// Draws the right panel: a scrolling cart and checkout, with the totals fixed at the bottom.
 void GuiApp::drawCartPanel(Customer& customer) {
     const Palette& p = Theme::colors();
     ImVec2 available = ImGui::GetContentRegionAvail();
@@ -361,6 +376,7 @@ void GuiApp::drawCartPanel(Customer& customer) {
     ImGui::BeginChild("cartPanel", size, ImGuiChildFlags_AlwaysUseWindowPadding);
     bool hasItems = !customer.getCart().empty();
     const ImGuiStyle& style = ImGui::GetStyle();
+    // Room to keep for the totals at the bottom
     float footerHeight = hasItems ? ImGui::GetTextLineHeightWithSpacing() * 2.0f + ImGui::GetTextLineHeight() * 1.35f
                                         + 52.0f + style.ItemSpacing.y * 4.0f + 6.0f
                                   : 0.0f;
@@ -368,12 +384,13 @@ void GuiApp::drawCartPanel(Customer& customer) {
     drawCartSection(customer);
     drawCheckoutSection(customer);
     ImGui::EndChild();
-    if (hasItems) drawCheckoutSummary(customer);   // always visible, however long the options get
+    if (hasItems) drawCheckoutSummary(customer);   // always shown at the bottom
     ImGui::EndChild();
     ImGui::PopStyleVar();
     ImGui::PopStyleColor();
 }
 
+// Draws the cart items with a remove button each (Decorator: toppings show in the description).
 void GuiApp::drawCartSection(Customer& customer) {
     const Palette& p = Theme::colors();
     const std::vector<MenuItem*>& cart = customer.getCart();
@@ -392,6 +409,7 @@ void GuiApp::drawCartSection(Customer& customer) {
         float rowTop = ImGui::GetCursorPosY();
         float available = ImGui::GetContentRegionAvail().x;
 
+        // Picture, description and price
         DishArt::badge(dishCode(item), 46.0f);
         ImGui::SameLine(0.0f, 12.0f);
         ImGui::BeginGroup();
@@ -404,6 +422,7 @@ void GuiApp::drawCartSection(Customer& customer) {
         ui::textColored(p.primary, money(item->getPrice()));
         ui::popFont();
         ImGui::EndGroup();
+        // Remove button on the right
         float rowBottom = ImGui::GetCursorPosY();
         ui::sameLineAt(startX + available - 30.0f);
         ImGui::SetCursorPosY(rowTop + 9.0f);
@@ -412,6 +431,7 @@ void GuiApp::drawCartSection(Customer& customer) {
         ImGui::SetCursorPosY(std::max(rowBottom, rowTop + 50.0f));
         ImGui::PopID();
     }
+    // Remove after the loop so the list does not change while drawing
     if (removeIndex != none) {
         std::string removed = cart[removeIndex]->getDescription();
         customer.removeFromCart(static_cast<int>(removeIndex));
@@ -423,6 +443,7 @@ void GuiApp::drawCartSection(Customer& customer) {
     }
 }
 
+// Draws the delivery fee and payment choices (Strategy + Composite).
 void GuiApp::drawCheckoutSection(Customer& customer) {
     const Palette& p = Theme::colors();
     if (customer.getCart().empty()) return;
@@ -435,6 +456,7 @@ void GuiApp::drawCheckoutSection(Customer& customer) {
     ui::icon(Icon::Pin, 16.0f, p.textMuted);
     ImGui::SameLine(0.0f, 4.0f);
     ui::textMuted("Deliver to " + customer.getAddress() + "  \xC2\xB7  " + kmText(customer.getDistanceKm()) + " km");
+    // Strategy: one card per delivery fee rule
     const Icon feeIcons[] = {Icon::Scooter, Icon::Pin, Icon::Sparkle};
     for (std::size_t i = 0; i < feeOptions_.size(); i++) {
         const DeliveryFeeStrategy& option = *feeOptions_[i];
@@ -450,6 +472,7 @@ void GuiApp::drawCheckoutSection(Customer& customer) {
     ui::pushSemibold(0.95f);
     ui::text("Pay with");
     ui::popFont();
+    // Strategy: payment method buttons
     if (ui::chip("Cash##pay0", paymentChoice_ == 0, Icon::Cash)) paymentChoice_ = 0;
     ImGui::SameLine(0.0f, 8.0f);
     if (ui::chip("Card##pay1", paymentChoice_ == 1, Icon::Card)) paymentChoice_ = 1;
@@ -459,10 +482,11 @@ void GuiApp::drawCheckoutSection(Customer& customer) {
     if (ui::chip("Wallet + cash/card##pay3", paymentChoice_ == 3, Icon::Split)) paymentChoice_ = 3;
 
     bool cardNeeded = paymentChoice_ == 1;
-    if (paymentChoice_ == 3) {   // Composite: part from the wallet, the rest by cash or card
+    if (paymentChoice_ == 3) {   // Composite: part wallet, rest by cash or card
         double usable = roundToCents(std::min(customer.getWalletBalance(), total));
         ui::beginCard(0.0f, 14.0f, &p.surfaceAlt);
         if (usable <= 0) {
+            // Empty wallet: offer a top-up
             ui::textColored(p.danger, "Your wallet is empty.");
             if (ui::softButton("+ Top up wallet##splitTopUp", p.teal)) {
                 topUpAmount_ = 100.0;
@@ -471,6 +495,7 @@ void GuiApp::drawCheckoutSection(Customer& customer) {
                 openTopUp_ = true;
             }
         } else {
+            // Slider for how much to take from the wallet
             if (!(walletShare_ > 0) || walletShare_ > usable) walletShare_ = usable;
             float startX = ImGui::GetCursorPosX();
             float inner = ui::cardInnerWidth();
@@ -484,7 +509,7 @@ void GuiApp::drawCheckoutSection(Customer& customer) {
             ui::popFont();
             ImGui::SetNextItemWidth(inner);
             const double minShare = 0.01;
-            ImGui::PushStyleColor(ImGuiCol_FrameBg, p.surface);                         // a visible track
+            ImGui::PushStyleColor(ImGuiCol_FrameBg, p.surface);                         // slider track colours
             ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, ui::mix(p.surface, p.primary, 0.08f));
             ImGui::PushStyleColor(ImGuiCol_FrameBgActive, ui::mix(p.surface, p.primary, 0.14f));
             ImGui::PushStyleVar(ImGuiStyleVar_GrabMinSize, 22.0f);
@@ -494,6 +519,7 @@ void GuiApp::drawCheckoutSection(Customer& customer) {
             ImGui::PopStyleVar();
             ImGui::PopStyleColor(3);
             ui::textMuted("Drag, or Ctrl+click to type. Up to " + money(usable) + ".");
+            // How to pay the rest
             double rest = roundToCents(total - walletShare_);
             if (rest > 0) {
                 ImGui::AlignTextToFramePadding();
@@ -509,16 +535,18 @@ void GuiApp::drawCheckoutSection(Customer& customer) {
         }
         ui::endCard();
     }
+    // Card number field, only when paying by card
     if (cardNeeded) {
         ImGui::SetNextItemWidth(-FLT_MIN);
         ImGui::InputTextWithHint("##card", "Card number: 16 digits, test only (4242 4242 4242 4242)",
                                  cardNumber_, sizeof cardNumber_);
-        if (!cardFieldShown_) ImGui::SetScrollHereY(1.0f);   // bring the new field into view
+        if (!cardFieldShown_) ImGui::SetScrollHereY(1.0f);   // scroll the new field into view
     }
     cardFieldShown_ = cardNeeded;
     ImGui::Dummy(ImVec2(0, 4));
 }
 
+// Draws the subtotal, delivery fee, total and the "Place order" button.
 void GuiApp::drawCheckoutSummary(Customer& customer) {
     const Palette& p = Theme::colors();
     double subtotal = customer.getCartSubtotal();

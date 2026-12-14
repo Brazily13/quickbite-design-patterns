@@ -6,35 +6,31 @@ using namespace std;
 #include "patterns/MenuItem.h"
 
 // =============================================================================================
-// DECORATOR PATTERN  (same idea as Starbuzz Coffee in the Decorator lab)
-//
-//   Component           MenuItem
-//   Concrete Component  ClassicBurger, Fries, ... (see FactoryMethod.h)
-//   Decorator           ToppingDecorator   IS-A MenuItem and HAS-A MenuItem
-//   Concrete Decorators ExtraCheese, Bacon, ..., LargeSize
-//
-// Example:  MenuItem* item = new ClassicBurger();
-//           item = new ExtraCheese(item);
-//           item = new Bacon(item);
-//           item->getPrice()  ->  85 + 15 + 20 = 120
-// Calls go inward to the burger, prices come back outward.
+// DECORATOR PATTERN (Decorator lab, Starbuzz Coffee)
+// Component: MenuItem. Concrete Components: dishes in FactoryMethod.h.
+// Decorator: ToppingDecorator. Concrete Decorators: ExtraCheese, Bacon, ..., LargeSize.
+// Use: add toppings to a dish. Each topping wraps the item and adds to its price.
+// Example: new Bacon(new ExtraCheese(new ClassicBurger()))  ->  85 + 15 + 20 = 120
 // =============================================================================================
 
 // ---------------- Decorator ----------------
 
+// Base class for toppings. It wraps another MenuItem.
 class ToppingDecorator : public MenuItem {
 protected:
-    MenuItem* item;   // HAS-A: the item we wrap
+    MenuItem* item;   // the item inside
 
 public:
     ToppingDecorator(MenuItem* item) : item(item) {}
 
-    // A topping does not change the dish name, so the picture and the menu code still match.
+    // Keeps the dish name, so the dish's picture still matches.
     string getName() const override { return item->getName(); }
 
-    // Deleting the outer topping deletes everything inside it.
+    // Deletes the wrapped item too.
     ~ToppingDecorator() override { delete item; }
 };
+
+// Each topping below adds its name to the description and its cost to the price.
 
 // ---------------- Concrete Decorators: savoury toppings (mains and sides) ----------------
 
@@ -128,8 +124,7 @@ public:
 
 // ---------------- Concrete Decorator: size ----------------
 
-// Multiplies the price of everything inside it, so the order of wrapping matters:
-// LargeSize(ExtraCheese(Burger)) also makes the cheese large.
+// Multiplies the price by 1.3. It also scales toppings added before it.
 class LargeSize : public ToppingDecorator {
 public:
     LargeSize(MenuItem* item) : ToppingDecorator(item) {}
@@ -137,12 +132,12 @@ public:
     double getPrice() const override { return item->getPrice() * 1.30; }
 };
 
-// ---------------- Helper for the screens (a Simple Factory, as in the Factory lab) ----------------
+// ---------------- Helper for the screens (Simple Factory) ----------------
 
-// The screens only know the topping's name (from MenuFactory::getToppings()).
-// This one place turns a name into the right decorator.
+// Turns a topping name into the right decorator.
 class ToppingFactory {
 public:
+    // Wraps the item in the named topping.
     static MenuItem* addTopping(const string& name, MenuItem* item) {
         if (name == "Extra Cheese") return new ExtraCheese(item);
         else if (name == "Bacon") return new Bacon(item);
@@ -160,7 +155,7 @@ public:
         return item;   // unknown name: nothing is added
     }
 
-    // The price shown next to the topping's name in the menus.
+    // Price text shown next to the topping, e.g. "+15.00".
     static string getPriceText(const string& name) {
         if (name == "Extra Cheese") return "+15.00";
         else if (name == "Bacon") return "+20.00";

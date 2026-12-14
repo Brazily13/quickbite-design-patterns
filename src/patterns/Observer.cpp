@@ -8,6 +8,7 @@
 
 // ---------------- CustomerNotifier ----------------
 
+// Picks a message for the new status and sends it to the customer.
 void CustomerNotifier::update(Order* order) {
     string id = to_string(order->getId());
     string status = order->getStatus();
@@ -31,18 +32,20 @@ void CustomerNotifier::update(Order* order) {
 
 // ---------------- KitchenDisplay ----------------
 
+// Adds the order when it enters the kitchen and removes it when it leaves.
 void KitchenDisplay::update(Order* order) {
     string status = order->getStatus();
     bool belongsHere = (status == "PLACED" || status == "PREPARING");
     auto it = find(queue.begin(), queue.end(), order);
     bool isHere = (it != queue.end());
 
-    if (belongsHere && !isHere) queue.push_back(order);   // a new order arrived
+    if (belongsHere && !isHere) queue.push_back(order);   // it just arrived
     if (!belongsHere && isHere) queue.erase(it);          // it left the kitchen
 }
 
 // ---------------- DriverDispatcher ----------------
 
+// Adds the order when it is ready for a driver and removes it once delivered or cancelled.
 void DriverDispatcher::update(Order* order) {
     string status = order->getStatus();
     bool belongsHere = (status == "READY_FOR_PICKUP" || status == "OUT_FOR_DELIVERY");
@@ -55,6 +58,7 @@ void DriverDispatcher::update(Order* order) {
 
 // ---------------- SalesReport ----------------
 
+// Counts cancelled and delivered orders. Delivered orders add to revenue.
 void SalesReport::update(Order* order) {
     if (order->getStatus() == "CANCELLED") {
         cancelledCount++;

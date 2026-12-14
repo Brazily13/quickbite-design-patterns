@@ -1,4 +1,4 @@
 #include "patterns/Singleton.h"
 
-// The one static pointer starts empty. getInstance() creates the manager the first time it is asked.
+// Starts empty. getInstance() creates the manager on first use.
 OrderManager* OrderManager::uniqueInstance = nullptr;

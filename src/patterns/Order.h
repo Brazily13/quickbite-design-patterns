@@ -10,21 +10,21 @@ using namespace std;
 #include "patterns/State.h"
 
 // =============================================================================================
-// Order: one customer's order. It plays a role in two patterns:
-//   State    -> Context           next() and cancel() are passed to the current state
-//   Observer -> Concrete Subject  every state change calls notifyObservers()
+// Order: one customer's order.
+// State    -> Context (next() and cancel() go to the current state).
+// Observer -> Concrete Subject (every state change calls notifyObservers()).
 // =============================================================================================
 
+// One order: its items, its status and its charges.
 class Order : public OrderSubject {
 private:
-    int id = 0;                 // given by OrderManager when the order is placed
-    Customer* customer;
-    vector<MenuItem*> items;
+    int id = 0;                 // set by OrderManager when placed
+    Customer* customer;         // who ordered
+    vector<MenuItem*> items;    // what was ordered
 
-    // Observer: who wants to hear about this order
-    vector<OrderObserver*> observers;
+    vector<OrderObserver*> observers;   // who gets told about changes
 
-    // State: one object for each state, and the current one
+    // One object per state, plus the current state
     OrderState* placedState;
     OrderState* preparingState;
     OrderState* readyForPickupState;
@@ -33,7 +33,7 @@ private:
     OrderState* cancelledState;
     OrderState* state;
 
-    // Filled in by Checkout after a successful payment
+    // Set by Checkout after payment
     double deliveryFee = 0;
     double total = 0;
     string paymentMethod = "-";
@@ -43,26 +43,28 @@ public:
     Order(Customer* customer, vector<MenuItem*> items);
     ~Order();
 
-    // ---------------- State pattern: delegate to the current state ----------------
+    // ---------------- State ----------------
 
-    void next() { state->next(this); }       // the state decides what "next" means
-    void cancel() { state->cancel(this); }   // the state decides if cancelling is allowed
+    void next() { state->next(this); }       // move to the next step
+    void cancel() { state->cancel(this); }   // cancel, if the state allows it
 
-    void setState(OrderState* newState) {    // called by the states only
+    // Changes the state and tells the observers. Only states call this.
+    void setState(OrderState* newState) {
         state = newState;
-        notifyObservers();                   // every change is announced
+        notifyObservers();
     }
 
-    string getStatus() const { return state->getName(); }
-    bool isFinished() const { return state->isFinished(); }
+    string getStatus() const { return state->getName(); }     // e.g. "PREPARING"
+    bool isFinished() const { return state->isFinished(); }   // delivered or cancelled
 
+    // Getters the states use to pick the next state
     OrderState* getPreparingState() { return preparingState; }
     OrderState* getReadyForPickupState() { return readyForPickupState; }
     OrderState* getOutForDeliveryState() { return outForDeliveryState; }
     OrderState* getDeliveredState() { return deliveredState; }
     OrderState* getCancelledState() { return cancelledState; }
 
-    // ---------------- Observer pattern: subject ----------------
+    // ---------------- Observer ----------------
 
     void registerObserver(OrderObserver* o) override;
     void removeObserver(OrderObserver* o) override;
@@ -71,6 +73,7 @@ public:
     // ---------------- Data ----------------
 
     void setId(int newId) { id = newId; }
+    // Saves the fee, total, payment method and delivery rule.
     void setCharges(double fee, double newTotal, string method, string rule) {
         deliveryFee = fee;
         total = newTotal;
@@ -78,10 +81,11 @@ public:
         deliveryRule = rule;
     }
 
+    // Getters
     int getId() const { return id; }
     Customer* getCustomer() const { return customer; }
     const vector<MenuItem*>& getItems() const { return items; }
-    double getSubtotal() const;
+    double getSubtotal() const;   // sum of item prices
     double getDeliveryFee() const { return deliveryFee; }
     double getTotal() const { return total; }
     string getPaymentMethod() const { return paymentMethod; }

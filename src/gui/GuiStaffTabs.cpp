@@ -1,4 +1,4 @@
-// The staff side of the window: Kitchen and Driver boards, the Admin dashboard and "How it works".
+// The staff tabs: Kitchen, Driver, Admin and "How it works".
 
 #define IMGUI_DEFINE_MATH_OPERATORS
 #include <algorithm>
@@ -22,8 +22,10 @@ using ui::Icon;
 
 namespace {
 
+// Small helpers used only in this file.
 const ImVec4 WHITE(1, 1, 1, 1);
 
+// Distance as short text, e.g. 4 -> "4.0".
 std::string kmText(double km) {
     char buffer[32];
     std::snprintf(buffer, sizeof buffer, "%.2f", km);
@@ -32,7 +34,7 @@ std::string kmText(double km) {
     return value;
 }
 
-/** Column title of a board: a round icon, a bold title and a count. */
+/** Draws a board column title: icon, title and count. */
 void columnHeader(const char* title, Icon iconKind, const ImVec4& color, int count) {
     ui::iconButton((std::string("##column") + title).c_str(), iconKind, 36.0f, ui::withAlpha(color, 0.16f), color);
     ImGui::SameLine(0.0f, 10.0f);
@@ -42,7 +44,7 @@ void columnHeader(const char* title, Icon iconKind, const ImVec4& color, int cou
     ui::pill(std::to_string(count), ui::withAlpha(color, 0.16f), color);
 }
 
-/** A labelled horizontal bar for the Admin charts. */
+/** Draws one bar of an Admin chart, with a label and value above it. */
 void bar(const std::string& label, const std::string& value, float fraction, const ImVec4& left, const ImVec4& right,
          float width) {
     const Palette& p = Theme::colors();
@@ -69,6 +71,7 @@ void bar(const std::string& label, const std::string& value, float fraction, con
 // Kitchen and Driver boards
 // =============================================================================================
 
+// Draws one order card. Kitchen cards list the items; driver cards show the address.
 void GuiApp::drawTicket(Order& order, bool kitchen, float width) {
     const Palette& p = Theme::colors();
     const Customer& customer = *order.getCustomer();
@@ -77,6 +80,7 @@ void GuiApp::drawTicket(Order& order, bool kitchen, float width) {
     float inner = ui::cardInnerWidth();
     float startX = ImGui::GetCursorPosX();
 
+    // Customer, status and total
     ui::avatar(customer.getName(), 19.0f);
     ImGui::SameLine(0.0f, 10.0f);
     ImGui::BeginGroup();
@@ -114,6 +118,7 @@ void GuiApp::drawTicket(Order& order, bool kitchen, float width) {
     }
     ImGui::Dummy(ImVec2(0, 2));
 
+    // State: the button text depends on the current status
     const char* next = nullptr;
     std::string status = order.getStatus();
     if (status == "PLACED") next = "Start preparing##next";
@@ -121,6 +126,7 @@ void GuiApp::drawTicket(Order& order, bool kitchen, float width) {
     else if (status == "READY_FOR_PICKUP") next = "Pick up##next";
     else if (status == "OUT_FOR_DELIVERY") next = "Mark delivered##next";
     if (kitchen) {
+        // Kitchen: next step and Cancel
         float cancelWidth = 96.0f;
         if (next && ui::primaryButton(next, ImVec2(inner - cancelWidth - ImGui::GetStyle().ItemSpacing.x, 42.0f))) {
             advanceOrder(order);
@@ -135,6 +141,7 @@ void GuiApp::drawTicket(Order& order, bool kitchen, float width) {
     ImGui::PopID();
 }
 
+// Draws the Kitchen board: new orders and orders being prepared (Observer + State).
 void GuiApp::drawKitchenTab() {
     const Palette& p = Theme::colors();
     ui::sectionHeader("Kitchen board", "Observer: KitchenDisplay  +  State");
@@ -145,6 +152,7 @@ void GuiApp::drawKitchenTab() {
 
     std::vector<Order*> fresh;
     std::vector<Order*> cooking;
+    // Split the kitchen queue into two columns
     for (Order* order : manager_->getKitchenDisplay()->getQueue()) {
         (order->getStatus() == "PLACED" ? fresh : cooking).push_back(order);
     }
@@ -172,6 +180,7 @@ void GuiApp::drawKitchenTab() {
     ImGui::EndGroup();
 }
 
+// Draws the Driver board: orders ready for pickup and orders on the way (Observer + State).
 void GuiApp::drawDriverTab() {
     const Palette& p = Theme::colors();
     ui::sectionHeader("Delivery board", "Observer: DriverDispatcher  +  State");
@@ -181,6 +190,7 @@ void GuiApp::drawDriverTab() {
 
     std::vector<Order*> ready;
     std::vector<Order*> onTheWay;
+    // Split the pickups into two columns
     for (Order* order : manager_->getDriverDispatcher()->getPickups()) {
         (order->getStatus() == "READY_FOR_PICKUP" ? ready : onTheWay).push_back(order);
     }
@@ -212,6 +222,7 @@ void GuiApp::drawDriverTab() {
 // Admin dashboard
 // =============================================================================================
 
+// Draws the Admin dashboard: stat cards, two charts and a table of all orders.
 void GuiApp::drawAdminTab() {
     const Palette& p = Theme::colors();
     const SalesReport& report = *manager_->getSalesReport();
@@ -219,6 +230,7 @@ void GuiApp::drawAdminTab() {
     ui::sectionHeader("Today at QuickBite", "Singleton: OrderManager  +  Observer: SalesReport");
     ImGui::Dummy(ImVec2(0, 2));
 
+    // Stat cards in one row
     struct Stat {
         const char* label;
         std::string value;
@@ -247,13 +259,14 @@ void GuiApp::drawAdminTab() {
     }
     ImGui::Dummy(ImVec2(0, 6));
 
-    // Two charts side by side.
+    // Two charts side by side
     float half = (ImGui::GetContentRegionAvail().x - spacing) * 0.5f;
     ui::beginCard(half, 16.0f);
     ui::title("Revenue by payment", 1.05f);
     ui::textMuted("Delivered orders only");
     ImGui::Dummy(ImVec2(0, 2));
     {
+        // Chart 1: revenue by payment method
         const auto byPayment = report.getRevenueByPayment();
         double best = 0;
         for (const auto& entry : byPayment) best = std::max(best, entry.second);
@@ -270,6 +283,7 @@ void GuiApp::drawAdminTab() {
     ui::textMuted("Every order in the system");
     ImGui::Dummy(ImVec2(0, 2));
     {
+        // Chart 2: count orders in each status
         const char* const statuses[] = {"PLACED", "PREPARING", "READY_FOR_PICKUP", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"};
         int counts[6] = {0, 0, 0, 0, 0, 0};
         int most = 1;
@@ -292,6 +306,7 @@ void GuiApp::drawAdminTab() {
     ui::beginCard();
     ui::title("All orders", 1.05f);
     ImGui::Dummy(ImVec2(0, 2));
+    // Table of all orders, one row each
     ImGuiTableFlags flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp
                             | ImGuiTableFlags_PadOuterX;
     if (ImGui::BeginTable("allOrders", 7, flags, ImVec2(ui::cardInnerWidth(), 0))) {
@@ -343,12 +358,14 @@ void GuiApp::drawAdminTab() {
 // How it works
 // =============================================================================================
 
+// Draws the "How it works" tab: one card per design pattern with where to try it.
 void GuiApp::drawPatternsTab() {
     const Palette& p = Theme::colors();
     ui::sectionHeader("Seven patterns, one app", nullptr);
     ui::textMutedWrapped("Use this tab during the presentation: each card says where to click to see the pattern working.");
     ImGui::Dummy(ImVec2(0, 4));
 
+    // Name, type, classes and where to see it in the app
     struct PatternCard {
         const char* name;
         const char* kind;
@@ -377,6 +394,7 @@ void GuiApp::drawPatternsTab() {
     };
     const float spacing = 16.0f;
     float cardWidth = (ImGui::GetContentRegionAvail().x - spacing) * 0.5f;
+    // Two cards per row
     for (int i = 0; i < 7; i++) {
         if (i % 2 == 1) ImGui::SameLine(0.0f, spacing);
         const PatternCard& card = cards[i];

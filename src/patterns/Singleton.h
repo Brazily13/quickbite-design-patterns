@@ -8,30 +8,30 @@ using namespace std;
 #include "patterns/Order.h"
 
 // =============================================================================================
-// SINGLETON PATTERN  (same as the Singleton lab: private constructor + static getInstance())
-//
-// OrderManager is the one place where all orders live. The Customer, Kitchen, Driver and Admin
-// screens all call OrderManager::getInstance(), so they always see the same orders.
-// It also owns the four shared observers and registers them on every order it places.
+// SINGLETON PATTERN (Singleton lab)
+// Singleton: OrderManager (private constructor + static getInstance()).
+// Use: the one shared list of all orders. Every screen sees the same orders.
 // =============================================================================================
 
+// Stores every order and gives each new order its observers.
 class OrderManager {
 private:
-    static OrderManager* uniqueInstance;
+    static OrderManager* uniqueInstance;   // the only instance
 
-    OrderManager() {}   // private: nobody else can create a second manager
+    OrderManager() {}   // private, so no one else can make one
 
-    vector<Order*> orders;
-    int nextId = 1001;
+    vector<Order*> orders;   // all orders ever placed
+    int nextId = 1001;       // id for the next order
 
-    // The shared observers (Observer pattern)
+    // Shared observers added to every order
     CustomerNotifier customerNotifier;
     KitchenDisplay kitchenDisplay;
     DriverDispatcher driverDispatcher;
     SalesReport salesReport;
-    vector<OrderObserver*> extraObservers;   // e.g. the live feed of the screens
+    vector<OrderObserver*> extraObservers;   // more observers, e.g. a screen's live feed
 
 public:
+    // Returns the one manager, making it the first time.
     static OrderManager* getInstance() {
         if (uniqueInstance == nullptr) {
             uniqueInstance = new OrderManager();
@@ -39,7 +39,7 @@ public:
         return uniqueInstance;
     }
 
-    // Gives the paid order an id, registers the observers and announces it as PLACED.
+    // Gives the order an id, adds the observers, saves it and announces it.
     void placeOrder(Order* order) {
         order->setId(nextId++);
         order->registerObserver(&customerNotifier);
@@ -53,12 +53,13 @@ public:
         order->notifyObservers();
     }
 
-    // Adds an observer to every order, old and new.
+    // Adds an observer to all current and future orders.
     void addObserverToAllOrders(OrderObserver* o) {
         for (Order* order : orders) order->registerObserver(o);
         extraObservers.push_back(o);
     }
 
+    // Returns the order with this id, or nullptr.
     Order* findById(int id) const {
         for (Order* order : orders) {
             if (order->getId() == id) return order;
@@ -66,8 +67,10 @@ public:
         return nullptr;
     }
 
+    // Returns all orders.
     vector<Order*> getAllOrders() const { return orders; }
 
+    // Returns the orders of one customer.
     vector<Order*> getOrdersFor(Customer* customer) const {
         vector<Order*> result;
         for (Order* order : orders) {
@@ -76,6 +79,7 @@ public:
         return result;
     }
 
+    // Counts orders that are not delivered or cancelled.
     int countActive() const {
         int count = 0;
         for (Order* order : orders) {
@@ -84,6 +88,7 @@ public:
         return count;
     }
 
+    // Getters for the shared observers
     KitchenDisplay* getKitchenDisplay() { return &kitchenDisplay; }
     DriverDispatcher* getDriverDispatcher() { return &driverDispatcher; }
     SalesReport* getSalesReport() { return &salesReport; }

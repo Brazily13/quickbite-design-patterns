@@ -5,6 +5,6 @@ using namespace std;
 
 #include "patterns/Customer.h"
 
-// Walks through all seven patterns one after the other, like the "Run it" main() of each lab.
-// The demo customer it creates is added to `customers`, so you can look at her orders afterwards.
+// Runs a short demo of all seven patterns, one after another.
+// Adds the demo customer to `customers` so her order can be viewed later.
 void runDemo(vector<Customer*>& customers);

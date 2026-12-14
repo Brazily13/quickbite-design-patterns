@@ -8,40 +8,37 @@ using namespace std;
 #include "util/Format.h"
 
 // =============================================================================================
-// COMPOSITE PATTERN  (not in the labs: written in the same style)
-//
-// "Pay 100 from my wallet and the rest in cash" is one payment made of smaller payments.
-//
-//   Component  PaymentStrategy                       (Strategy.h)
-//   Leaves     CashPayment, CardPayment, WalletPayment
-//   Composite  SplitPayment   IS-A PaymentStrategy and HAS-A list of PaymentStrategy
-//
-// Because SplitPayment is a PaymentStrategy, Checkout uses it exactly like cash or card and did
-// not change at all. If one part fails, the parts already paid are refunded.
+// COMPOSITE PATTERN
+// Component: PaymentStrategy (Strategy.h). Leaves: CashPayment, CardPayment, WalletPayment.
+// Composite: SplitPayment, a payment made of smaller payments.
+// Use: "pay 100 from my wallet and the rest in cash". Checkout treats it like any other payment.
 // =============================================================================================
 
+// One payment split across several payment methods.
 class SplitPayment : public PaymentStrategy {
 private:
-    vector<PaymentStrategy*> parts;    // children that pay a fixed amount (e.g. the wallet)
-    vector<double> amounts;            // how much each child pays
-    PaymentStrategy* rest = nullptr;   // the child that pays whatever is left (e.g. cash)
+    vector<PaymentStrategy*> parts;    // methods that pay a fixed amount
+    vector<double> amounts;            // the fixed amount for each part
+    PaymentStrategy* rest = nullptr;   // method that pays what is left
 
-    vector<PaymentStrategy*> paidParts;   // what pay() really charged, to refund if needed
-    vector<double> paidAmounts;
+    vector<PaymentStrategy*> paidParts;   // parts that were charged, for refunds
+    vector<double> paidAmounts;           // how much each of those was charged
 
 public:
+    // Adds a method that pays a fixed amount.
     void addPart(PaymentStrategy* part, double amount) {
         parts.push_back(part);
         amounts.push_back(roundToCents(amount));
     }
 
-    void setRest(PaymentStrategy* part) { rest = part; }
+    void setRest(PaymentStrategy* part) { rest = part; }   // sets who pays the rest
 
+    // Charges each part. If one fails, refunds the ones already charged and returns false.
     bool pay(double total) override {
         paidParts.clear();
         paidAmounts.clear();
 
-        // 1) Who pays how much: the fixed parts, then the rest.
+        // 1) Plan who pays how much: fixed parts first, then the rest.
         vector<PaymentStrategy*> plan = parts;
         vector<double> planAmounts = amounts;
         double fixedTotal = 0;
@@ -60,7 +57,7 @@ public:
             planAmounts.push_back(left);
         }
 
-        // 2) Each child pays its own share (delegation, like the decorator calling the item inside).
+        // 2) Each part pays its share.
         message = "";
         for (int i = 0; i < (int)plan.size(); i++) {
             if (planAmounts[i] <= 0) continue;
@@ -82,7 +79,7 @@ public:
         return true;
     }
 
-    // Gives money back, starting with the part that was charged last.
+    // Gives money back, newest part first.
     void refund(double amount) override {
         message = "";
         double left = roundToCents(amount);
@@ -99,7 +96,7 @@ public:
         }
     }
 
-    // "Wallet + Cash": the names of the children that really paid.
+    // Names of the parts joined, e.g. "Wallet + Cash".
     string getName() const override {
         vector<PaymentStrategy*> used = paidParts;
         if (used.empty()) {
@@ -113,7 +110,7 @@ public:
         return name.empty() ? "Split" : name;
     }
 
-    // The split payment owns its children.
+    // Deletes the parts it owns.
     ~SplitPayment() override {
         for (PaymentStrategy* p : parts) delete p;
         delete rest;

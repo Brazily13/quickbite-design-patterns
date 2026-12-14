@@ -24,6 +24,7 @@ static Order* placeSampleOrder(Customer* customer, vector<MenuItem*> items, Deli
     return order;
 }
 
+// Creates the sample customers and their orders.
 void loadSeedData(vector<Customer*>& customers) {
     Customer* ahmed = new Customer("Ahmed", "12 Nile St.", 4.0, 150.00);
     Customer* sara = new Customer("Sara", "5 Tahrir Sq.", 2.0, 500.00);

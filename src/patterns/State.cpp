@@ -4,7 +4,7 @@
 
 #include "patterns/Order.h"
 
-// Each state only knows its own rules and which state comes next.
+// Each state moves the order to the next state, or throws if the step is not allowed.
 
 // ---------------- PLACED ----------------
 

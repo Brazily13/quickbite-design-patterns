@@ -8,18 +8,15 @@ using namespace std;
 #include "patterns/MenuItem.h"
 
 // =============================================================================================
-// FACTORY METHOD PATTERN  (same idea as PizzaStore in the Factory lab)
-//
-//   Product           MenuItem
-//   Concrete Products ClassicBurger, Fries, Soda, ChocolateCake, ...
-//   Creator           MenuFactory        orderItem() is the fixed workflow,
-//                                        createItem() is the factory method (pure virtual)
-//   Concrete Creators MainCourseFactory, SideFactory, DrinkFactory, DessertFactory
-//
-// The screens never write "new ClassicBurger()". They ask a factory: mains.orderItem("B1").
+// FACTORY METHOD PATTERN (Factory lab, PizzaStore)
+// Product: MenuItem. Concrete Products: ClassicBurger, Fries, Soda, ...
+// Creator: MenuFactory (createItem() is the factory method).
+// Concrete Creators: MainCourseFactory, SideFactory, DrinkFactory, DessertFactory.
+// Use: screens get dishes by code, e.g. mains.orderItem("B1"), never with "new".
 // =============================================================================================
 
 // ---------------- Concrete Products: one class per dish ----------------
+// Each one just sets its name and price.
 
 // Main courses
 class ClassicBurger : public Dish {
@@ -92,10 +89,10 @@ public:
 
 // ---------------- Creator ----------------
 
+// Base factory for one menu category.
 class MenuFactory {
 public:
-    // The fixed workflow (like orderPizza): clean the code, then let the subclass create the dish.
-    // Returns nullptr if the code is unknown.
+    // Makes the code upper case, then asks the subclass to create the dish. nullptr if unknown.
     MenuItem* orderItem(string code) const {
         for (char& c : code) {
             c = (char)toupper((unsigned char)c);   // "b1" -> "B1"
@@ -103,18 +100,19 @@ public:
         return createItem(code);
     }
 
-    virtual string getCategoryName() const = 0;
-    virtual vector<string> getItemCodes() const = 0;
-    virtual vector<string> getToppings() const = 0;   // the toppings that fit this category
+    virtual string getCategoryName() const = 0;          // e.g. "Drinks"
+    virtual vector<string> getItemCodes() const = 0;     // codes of the dishes it can make
+    virtual vector<string> getToppings() const = 0;      // toppings that fit this category
     virtual ~MenuFactory() = default;
 
 protected:
-    // Factory Method
+    // Factory Method: creates the dish for a code.
     virtual MenuItem* createItem(const string& code) const = 0;
 };
 
 // ---------------- Concrete Creators ----------------
 
+// Makes burgers, pizzas and shawarma.
 class MainCourseFactory : public MenuFactory {
 public:
     string getCategoryName() const override { return "Main Courses"; }
@@ -134,6 +132,7 @@ protected:
     }
 };
 
+// Makes sides.
 class SideFactory : public MenuFactory {
 public:
     string getCategoryName() const override { return "Sides"; }
@@ -151,6 +150,7 @@ protected:
     }
 };
 
+// Makes drinks.
 class DrinkFactory : public MenuFactory {
 public:
     string getCategoryName() const override { return "Drinks"; }
@@ -168,6 +168,7 @@ protected:
     }
 };
 
+// Makes desserts.
 class DessertFactory : public MenuFactory {
 public:
     string getCategoryName() const override { return "Desserts"; }

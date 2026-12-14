@@ -9,13 +9,12 @@ namespace quickbite {
 namespace gui {
 
 /**
- * Observer pattern - CONCRETE OBSERVER for the window version: keeps the latest status of every
- * order for the "Live feed" panel. When an order changes, its one line is updated and moves to the
- * top, so the feed never repeats old steps. Like the console LiveFeed, it was added without
- * changing Order or any other pattern class.
+ * Observer: keeps the latest status of each order for the "Live feed" panel.
+ * Each order has one line, which is replaced when the order changes.
  */
 class GuiLiveFeed : public OrderObserver {
 public:
+    // One line in the feed.
     struct Entry {
         std::string time;       // "14:05:09", when the order last changed
         int orderId;
@@ -23,6 +22,7 @@ public:
         std::string status;     // the order's current status only
     };
 
+    /** Called by an order when its status changes. */
     void update(Order* order) override;
 
     /** One entry per order, the most recently changed order last. */

@@ -6,33 +6,32 @@ using namespace std;
 class Order;
 
 // =============================================================================================
-// STATE PATTERN  (not in the labs: written in the same style as Strategy)
-//
-//   Context         Order        holds its current state and delegates next() / cancel() to it
-//   State           OrderState   one interface for every step of the order
-//   Concrete States PlacedState, PreparingState, ReadyForPickupState,
-//                   OutForDeliveryState, DeliveredState, CancelledState
+// STATE PATTERN
+// Context: Order. State: OrderState.
+// Concrete States: PlacedState, PreparingState, ReadyForPickupState,
+// OutForDeliveryState, DeliveredState, CancelledState.
+// Use: each order step knows its own rules, so Order needs no status if-checks.
 //
 //   PLACED -> PREPARING -> READY_FOR_PICKUP -> OUT_FOR_DELIVERY -> DELIVERED
 //     |
-//     +-> CANCELLED   (only allowed while PLACED)
+//     +-> CANCELLED   (only while PLACED)
 //
-// Order has no "if (status == ...)" checks: each state knows its own rules and the next state.
-// When an action is not allowed, the state refuses it by throwing runtime_error with the reason.
+// A step that is not allowed throws runtime_error with the reason.
 // =============================================================================================
 
-// State
+// State: one step of an order.
 class OrderState {
 public:
-    virtual void next(Order* order) = 0;
-    virtual void cancel(Order* order) = 0;
-    virtual string getName() const = 0;
+    virtual void next(Order* order) = 0;     // move the order forward
+    virtual void cancel(Order* order) = 0;   // try to cancel the order
+    virtual string getName() const = 0;      // status name, e.g. "PLACED"
     virtual bool isFinished() const = 0;   // true for DELIVERED and CANCELLED
     virtual ~OrderState() = default;
 };
 
 // ---------------- Concrete States ----------------
 
+// Just placed. Can move on or be cancelled.
 class PlacedState : public OrderState {
 public:
     void next(Order* order) override;     // -> PREPARING
@@ -41,6 +40,7 @@ public:
     bool isFinished() const override { return false; }
 };
 
+// The kitchen is cooking.
 class PreparingState : public OrderState {
 public:
     void next(Order* order) override;     // -> READY_FOR_PICKUP
@@ -49,6 +49,7 @@ public:
     bool isFinished() const override { return false; }
 };
 
+// Cooked and waiting for a driver.
 class ReadyForPickupState : public OrderState {
 public:
     void next(Order* order) override;     // -> OUT_FOR_DELIVERY
@@ -57,6 +58,7 @@ public:
     bool isFinished() const override { return false; }
 };
 
+// The driver is on the way.
 class OutForDeliveryState : public OrderState {
 public:
     void next(Order* order) override;     // -> DELIVERED
@@ -65,6 +67,7 @@ public:
     bool isFinished() const override { return false; }
 };
 
+// Done. Nothing more can happen.
 class DeliveredState : public OrderState {
 public:
     void next(Order* order) override;     // refused
@@ -73,6 +76,7 @@ public:
     bool isFinished() const override { return true; }
 };
 
+// Cancelled. Nothing more can happen.
 class CancelledState : public OrderState {
 public:
     void next(Order* order) override;     // refused

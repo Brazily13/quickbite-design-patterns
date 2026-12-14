@@ -1,5 +1,5 @@
-// QuickBite - Food Ordering & Delivery System (window version).
-// Opens a window with GLFW, then draws the app every frame with Dear ImGui + OpenGL 3.
+// QuickBite window version.
+// Opens a window with GLFW and draws the app every frame with Dear ImGui.
 
 #include <cstdio>
 
@@ -13,16 +13,17 @@
 #include "gui/Theme.h"
 
 #ifdef __EMSCRIPTEN__
-// Browser build (Emscripten): the page calls drawOneFrame() itself, so there is no while loop.
+// Browser build: the page calls drawOneFrame() itself, so there is no while loop.
 #include <emscripten.h>
 #include <GLFW/emscripten_glfw3.h>
 #endif
 
+// Prints GLFW errors to the console.
 static void onGlfwError(int error, const char* description) {
     std::fprintf(stderr, "GLFW error %d: %s\n", error, description);
 }
 
-// Draws one frame of the app. The desktop loop and the browser both call this.
+// Draws one frame. Used by both the desktop loop and the browser.
 static void drawOneFrame(GLFWwindow* window, quickbite::gui::GuiApp& app) {
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplGlfw_NewFrame();
@@ -30,6 +31,7 @@ static void drawOneFrame(GLFWwindow* window, quickbite::gui::GuiApp& app) {
     app.drawFrame();
     ImGui::Render();
 
+    // Clear the screen and show the new frame
     int width = 0;
     int height = 0;
     glfwGetFramebufferSize(window, &width, &height);
@@ -44,18 +46,21 @@ static void drawOneFrame(GLFWwindow* window, quickbite::gui::GuiApp& app) {
 #ifdef __EMSCRIPTEN__
 static GLFWwindow* webWindow = nullptr;
 static quickbite::gui::GuiApp* webApp = nullptr;
+// Called by the browser for each frame.
 static void browserFrame() {
     glfwPollEvents();
     drawOneFrame(webWindow, *webApp);
 }
 #endif
 
+// Opens the window, runs the app loop, then cleans up.
 int main(int, char**) {
     glfwSetErrorCallback(onGlfwError);
     if (!glfwInit()) {
         return 1;
     }
 
+    // Pick the OpenGL version for each platform
 #if defined(__EMSCRIPTEN__)
     // Browsers use WebGL 2, which is OpenGL ES 3.0.
     const char* glslVersion = "#version 300 es";
@@ -70,12 +75,13 @@ int main(int, char**) {
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
 #else
+    // Windows and Linux: OpenGL 3.0.
     const char* glslVersion = "#version 130";
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
 #endif
 
-    // On Windows/Linux, scale everything for high-DPI screens (macOS handles this by itself).
+    // Scale up for high-DPI screens (macOS does this by itself).
     float scale = ImGui_ImplGlfw_GetContentScaleForMonitor(glfwGetPrimaryMonitor());
     GLFWwindow* window = glfwCreateWindow(static_cast<int>(1440 * scale), static_cast<int>(900 * scale),
                                           "QuickBite - Food Ordering & Delivery", nullptr, nullptr);
@@ -93,6 +99,7 @@ int main(int, char**) {
     glfwMakeContextCurrent(window);
     glfwSwapInterval(1);   // vsync
 
+    // Set up Dear ImGui
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
@@ -108,6 +115,7 @@ int main(int, char**) {
     ImGui_ImplOpenGL3_Init(glslVersion);
 
 #ifdef __EMSCRIPTEN__
+    // Browser: hand the loop to the page
     ImGui_ImplGlfw_InstallEmscriptenCallbacks(window, "#canvas");
     webWindow = window;
     webApp = new quickbite::gui::GuiApp();
@@ -115,11 +123,12 @@ int main(int, char**) {
     return 0;
 #endif
 
+    // Desktop: draw frames until the window is closed
     {
         quickbite::gui::GuiApp app;
         while (!glfwWindowShouldClose(window)) {
-            glfwWaitEventsTimeout(1.0 / 30.0);   // ~30 frames a second for the animations, less CPU when idle
-            if (glfwGetWindowAttrib(window, GLFW_ICONIFIED) != 0) {
+            glfwWaitEventsTimeout(1.0 / 30.0);   // about 30 frames a second, less CPU when idle
+            if (glfwGetWindowAttrib(window, GLFW_ICONIFIED) != 0) {   // minimized: just wait
                 ImGui_ImplGlfw_Sleep(10);
                 continue;
             }
@@ -127,6 +136,7 @@ int main(int, char**) {
         }
     }
 
+    // Clean up
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();

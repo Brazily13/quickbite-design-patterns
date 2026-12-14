@@ -1,6 +1,4 @@
-// QuickBite, console version: numbered menus for the Customer, Kitchen, Driver and Admin,
-// plus a full demo of the seven patterns.
-//
+// QuickBite console app: text menus for Customer, Kitchen, Driver and Admin, plus a demo.
 // Run with --demo to run only the demo and exit.
 
 #include <iomanip>
@@ -21,8 +19,7 @@ using namespace std;
 #include "util/Format.h"
 
 // =============================================================================================
-// Observer pattern: one more Concrete Observer, added without changing Order.
-// It prints every status change as it happens.
+// Observer pattern: an extra observer that prints every status change.
 // =============================================================================================
 class LiveFeed : public OrderObserver {
 public:
@@ -32,23 +29,24 @@ public:
     }
 };
 
-vector<Customer*> customers;
-vector<MenuFactory*> menu;   // one factory per category
-LiveFeed liveFeed;
+vector<Customer*> customers;   // all customers
+vector<MenuFactory*> menu;     // one factory per menu category
+LiveFeed liveFeed;             // prints order changes
 
 // ---------------- Reading input ----------------
 
+// Shows the prompt and reads one trimmed line.
 string readLine(const string& prompt) {
     cout << prompt;
     string line;
     if (!getline(cin, line)) {
         cout << endl;
-        return "";   // end of input: act as if the user typed nothing
+        return "";   // input ended: treat as empty
     }
     return trimmed(line);
 }
 
-// A whole number, or -1 if the text is not a number. Empty input (or end of input) counts as 0.
+// Reads a whole number. Empty input gives 0, bad input gives -1.
 int readNumber(const string& prompt) {
     string text = readLine(prompt);
     if (text.empty()) return 0;
@@ -61,6 +59,7 @@ int readNumber(const string& prompt) {
     }
 }
 
+// Reads a decimal number, or -1 if it is not a number.
 double readAmount(const string& prompt) {
     string text = readLine(prompt);
     try {
@@ -72,6 +71,7 @@ double readAmount(const string& prompt) {
 
 // ---------------- Printing ----------------
 
+// Prints one order and its items.
 void printOrder(Order* order) {
     cout << "  #" << order->getId() << "  " << left << setw(18) << order->getStatus() << right
          << "  " << order->getCustomer()->getName() << "  total " << fixed2(order->getTotal())
@@ -81,6 +81,7 @@ void printOrder(Order* order) {
     }
 }
 
+// Prints the cart with numbers and the subtotal.
 void printCart(Customer* customer) {
     const vector<MenuItem*>& cart = customer->getCart();
     if (cart.empty()) {
@@ -97,7 +98,7 @@ void printCart(Customer* customer) {
 // Customer
 // =============================================================================================
 
-// Factory Method + Decorator: pick a dish from a factory, then wrap it in toppings.
+// Factory Method + Decorator: pick a dish, add toppings, put it in the cart.
 void browseMenu(Customer* customer) {
     cout << "\n--- Menu ---\n";
     for (int i = 0; i < (int)menu.size(); i++) {
@@ -109,7 +110,7 @@ void browseMenu(Customer* customer) {
 
     cout << "\n--- " << factory->getCategoryName() << " ---\n";
     for (const string& code : factory->getItemCodes()) {
-        MenuItem* dish = factory->orderItem(code);   // the factory creates the dish
+        MenuItem* dish = factory->orderItem(code);   // made only to show name and price
         cout << "  " << code << "  " << left << setw(20) << dish->getName() << right << fixed2(dish->getPrice()) << endl;
         delete dish;
     }
@@ -130,12 +131,13 @@ void browseMenu(Customer* customer) {
         }
         int t = readNumber("  Add a topping (0 = done): ");
         if (t < 1 || t > (int)toppings.size()) break;
-        item = ToppingFactory::addTopping(toppings[t - 1], item);   // wrap in one more decorator
+        item = ToppingFactory::addTopping(toppings[t - 1], item);   // wrap in one more topping
     }
     customer->addToCart(item);
     cout << "Added to cart: " << item->getDescription() << " (" << fixed2(item->getPrice()) << ")\n";
 }
 
+// Shows the cart and lets the customer remove an item.
 void viewCart(Customer* customer) {
     cout << "\n--- Your cart ---\n";
     printCart(customer);
@@ -147,7 +149,7 @@ void viewCart(Customer* customer) {
     }
 }
 
-// Strategy + Composite: choose the delivery rule and how to pay.
+// Strategy + Composite: choose the delivery rule and payment, then place the order.
 void checkout(Customer* customer) {
     cout << "\n--- Checkout ---\n";
     printCart(customer);
@@ -181,7 +183,7 @@ void checkout(Customer* customer) {
         payment = new CardPayment(readLine("Card number (16 digits, test: 4242 4242 4242 4242): "));
     } else if (p == 3) {
         payment = new WalletPayment(customer);
-    } else if (p == 4) {   // Composite: a wallet part plus a cash or card part
+    } else if (p == 4) {   // Composite: wallet part plus cash or card for the rest
         double amount = readAmount("Amount from the wallet: ");
         if (amount <= 0 || amount > customer->getWalletBalance() || amount > total) {
             cout << "The wallet amount must be more than 0 and at most "
@@ -216,7 +218,7 @@ void checkout(Customer* customer) {
     delete payment;
 }
 
-// State: the order's current state decides whether cancelling is allowed.
+// State: cancels an order if its current state allows it.
 void cancelOrder(Customer* customer) {
     int id = readNumber("Order number to cancel (0 = back): ");
     Order* order = OrderManager::getInstance()->findById(id);
@@ -232,6 +234,7 @@ void cancelOrder(Customer* customer) {
     }
 }
 
+// Lists the customer's orders.
 void myOrders(Customer* customer) {
     cout << "\n--- My orders ---\n";
     vector<Order*> orders = OrderManager::getInstance()->getOrdersFor(customer);
@@ -239,6 +242,7 @@ void myOrders(Customer* customer) {
     for (Order* order : orders) printOrder(order);
 }
 
+// Shows the inbox and marks it as read.
 void notifications(Customer* customer) {
     cout << "\n--- Notifications ---\n";
     if (customer->getInbox().empty()) cout << "  No notifications yet.\n";
@@ -248,6 +252,7 @@ void notifications(Customer* customer) {
     customer->markAllRead();
 }
 
+// Adds money to the wallet by card.
 void topUp(Customer* customer) {
     cout << "\n--- Top up wallet (card only) ---\n";
     double amount = readAmount("Amount (" + money(WalletTopUp::MIN_AMOUNT) + " to " + money(WalletTopUp::MAX_AMOUNT) + "): ");
@@ -260,6 +265,7 @@ void topUp(Customer* customer) {
     }
 }
 
+// The customer's main menu.
 void customerMenu(Customer* customer) {
     while (true) {
         cout << "\n=== " << customer->getName() << "  (wallet " << fixed2(customer->getWalletBalance()) << ", cart "
@@ -285,6 +291,7 @@ void customerMenu(Customer* customer) {
     }
 }
 
+// Asks for details and creates a new customer. nullptr if input is missing.
 Customer* newCustomer() {
     string name = readLine("Name: ");
     string address = readLine("Delivery address: ");
@@ -299,6 +306,7 @@ Customer* newCustomer() {
     return customer;
 }
 
+// Lets the user pick a customer or make a new one.
 void chooseCustomer() {
     cout << "\n--- Who are you? ---\n";
     for (int i = 0; i < (int)customers.size(); i++) {
@@ -316,7 +324,7 @@ void chooseCustomer() {
 // Kitchen and Driver: their lists are kept up to date by observers
 // =============================================================================================
 
-// Moves one order of the list forward (State pattern: the order's state decides the next step).
+// Moves one order in the list to its next state (State pattern).
 void moveForward(const vector<Order*>& list) {
     int id = readNumber("Order number to move forward (0 = back): ");
     for (Order* order : list) {
@@ -328,6 +336,7 @@ void moveForward(const vector<Order*>& list) {
     if (id != 0) cout << "Order #" << id << " is not on this list.\n";
 }
 
+// Shows the kitchen queue and lets the cook move an order on.
 void kitchenMenu() {
     cout << "\n=== Kitchen (list kept by the KitchenDisplay observer) ===\n";
     vector<Order*> queue = OrderManager::getInstance()->getKitchenDisplay()->getQueue();
@@ -339,6 +348,7 @@ void kitchenMenu() {
     moveForward(queue);
 }
 
+// Shows the driver's list and lets the driver move an order on.
 void driverMenu() {
     cout << "\n=== Driver (list kept by the DriverDispatcher observer) ===\n";
     vector<Order*> pickups = OrderManager::getInstance()->getDriverDispatcher()->getPickups();
@@ -354,6 +364,7 @@ void driverMenu() {
     moveForward(pickups);
 }
 
+// Shows sales numbers and all orders.
 void adminMenu() {
     OrderManager* manager = OrderManager::getInstance();
     SalesReport* report = manager->getSalesReport();
@@ -370,13 +381,14 @@ void adminMenu() {
 
 // =============================================================================================
 
+// Sets up the menu and sample data, then runs the main menu loop.
 int main(int argc, char* argv[]) {
     menu.push_back(new MainCourseFactory());
     menu.push_back(new SideFactory());
     menu.push_back(new DrinkFactory());
     menu.push_back(new DessertFactory());
     loadSeedData(customers);
-    OrderManager::getInstance()->addObserverToAllOrders(&liveFeed);   // from now on, print every change
+    OrderManager::getInstance()->addObserverToAllOrders(&liveFeed);   // print every order change
 
     if (argc > 1 && string(argv[1]) == "--demo") {
         runDemo(customers);

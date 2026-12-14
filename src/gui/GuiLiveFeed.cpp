@@ -8,13 +8,14 @@
 namespace quickbite {
 namespace gui {
 
+// Replaces this order's line with its new status.
 void GuiLiveFeed::update(Order* order) {
-    // Drop this order's old line, so only its newest status is shown...
+    // Remove the old line for this order
     int id = order->getId();
     entries_.erase(std::remove_if(entries_.begin(), entries_.end(),
                                   [id](const Entry& entry) { return entry.orderId == id; }),
                    entries_.end());
-    // ...and add the new one at the end (the panel shows the end first).
+    // Add the new line at the end (the panel shows it first)
     entries_.push_back(Entry{clockTime("%H:%M:%S"), id, order->getCustomer()->getName(), order->getStatus()});
 }
 

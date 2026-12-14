@@ -5,23 +5,20 @@ using namespace std;
 
 // =============================================================================================
 // MenuItem: anything a customer can order.
-//
-// It plays a role in two patterns:
-//   Factory Method -> Product    (the factories return a MenuItem*)
-//   Decorator      -> Component  (toppings wrap a MenuItem and are MenuItems themselves)
+// Factory Method -> Product (factories return a MenuItem*).
+// Decorator      -> Component (toppings wrap a MenuItem and are MenuItems too).
 // =============================================================================================
 
-// Product / Component
+// Base interface for all dishes and toppings.
 class MenuItem {
 public:
-    virtual string getName() const = 0;          // "Classic Burger" (toppings keep the dish name)
-    virtual string getDescription() const = 0;   // "Classic Burger + Extra Cheese + Bacon"
-    virtual double getPrice() const = 0;
+    virtual string getName() const = 0;          // dish name, e.g. "Classic Burger"
+    virtual string getDescription() const = 0;   // name plus toppings, e.g. "Classic Burger + Bacon"
+    virtual double getPrice() const = 0;         // full price
     virtual ~MenuItem() = default;
 };
 
-// A plain dish with a name and a price. Every concrete dish extends it
-// (like Beverage + DarkRoast in the Decorator lab).
+// A plain dish with a name and price. All real dishes extend it.
 class Dish : public MenuItem {
 protected:
     string name = "Unknown Dish";
